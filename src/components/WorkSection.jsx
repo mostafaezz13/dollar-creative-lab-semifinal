@@ -65,6 +65,18 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
         {/* Topbar */}
         <div className="archive-topbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
+            {onBack && (
+              <button
+                type="button"
+                className="archive-back-btn"
+                onClick={onBack}
+                aria-label="Back to Home"
+              >
+                <span className="bracket bracket-left">[</span>
+                <span>← BACK</span>
+                <span className="bracket bracket-right">]</span>
+              </button>
+            )}
             <div className="archive-topbar-title"><SplitText type="chars" inView={inView}>PROJECT ARCHIVE</SplitText></div>
           </div>
         </div>

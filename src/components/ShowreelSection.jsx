@@ -9,6 +9,7 @@ import { SHOWREEL } from '../data/showreel.js';
 export default function ShowreelSection({
   onBack,
   onNext,
+  onContact,
   scrollOffset = 0,
   mobileMode = false,
 }) {
@@ -258,8 +259,25 @@ export default function ShowreelSection({
 
         {error && <p className="media-error" role="status">{error}</p>}
 
-        <div className="cult-showreel-footer">
-          <span className="reel-scroll-note">SCROLL TO CONTINUE ↓</span>
+        <div className="cult-showreel-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+          {onNext ? (
+            <button
+              type="button"
+              className="cult-next-btn group"
+              onClick={onNext}
+            >
+              <span>EXPLORE WORK</span> →
+            </button>
+          ) : <span />}
+          {onContact && (
+            <button
+              type="button"
+              className="cult-next-btn group"
+              onClick={onContact}
+            >
+              <span>LET’S TALK</span> →
+            </button>
+          )}
         </div>
       </div>
     </section>

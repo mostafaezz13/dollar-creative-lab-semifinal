@@ -32,10 +32,7 @@ export default function WorkPreview({ project, projects, enabled = true }) {
     return()=>removeEventListener('resize',resize);
   },[]);
   useEffect(()=>{
-    const archive=document.getElementById('archiveSection');
-    if(!archive)return;
-    const observer=new IntersectionObserver(([entry])=>setInView(entry.isIntersecting),{rootMargin:'100px 0px'});
-    observer.observe(archive);return()=>observer.disconnect();
+    setInView(true);
   },[]);
   // Prepare two likely previews when Work arrives, with a strict three-player cap.
   useEffect(()=>{

@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from
 import Header from './components/Header.jsx';
 import Preloader from './components/Preloader.jsx';
 import CardTunnel from './components/CardTunnel.jsx';
-import EndingScreen from './components/EndingScreen.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import ShowreelSection from './components/ShowreelSection.jsx';
 import WorkSection from './components/WorkSection.jsx';
@@ -12,7 +11,6 @@ import AdminModal from './components/AdminModal.jsx';
 import useReducedMotion from './hooks/useReducedMotion.js';
 import useMobilePerformance from './hooks/useMobilePerformance.js';
 import WorkPreview from './components/WorkPreview.jsx';
-import { createEndingGate, advanceEndingGate } from './utils/endingGate.js';
 import { DEFAULT_PROJECTS, INITIAL_CARDS, PROJECTS_STORAGE_KEY } from './data/projects.js';
 
 const TUNNEL_PROJECT_LIMIT = 10;
@@ -42,9 +40,8 @@ export default function App() {
   const closeAdmin = useCallback(() => setAdminOpen(false), []);
   const closeProject = useCallback(() => setActiveModalProject(null), []);
   const cards = useMemoCards(INITIAL_CARDS, projects);
-  const maxZ = Math.max(0,...cards.map(card => -card.z)) * (isMobile ? 1.4 : 1) + 1500;
+  const maxZ = Math.max(0,...cards.map(card => -card.z)) * (isMobile ? 1.4 : 1) + 200;
   const brandStart = maxZ - 200;
-  const endingGateRef = useRef(createEndingGate());
   const gestureRef = useRef({ wheel: 0, lastWheel: -Infinity, touch: 0, key: 0 });
 
   const [cameraZ, setCameraZ] = useState(0);
@@ -71,6 +68,8 @@ export default function App() {
 
   // Cursor preview (rendered at body level, z-index 120, like legacy)
   const [hoveredProject, setHoveredProject] = useState(null);
+
+  const [activePage, setActivePage] = useState('home');
 
   // DOM Refs for dynamic offsets
   const trackRef = useRef(null);
@@ -154,25 +153,63 @@ export default function App() {
     }
   }, [theme]);
 
-  // One arrival gesture stops on the ending; only a fresh gesture continues.
+  // One continuous scroll loop with a hold on the About section when arriving from tunnel.
+  const aboutHoldRef = useRef({ holding: false, released: false, enteredAt: 0, gestureId: 0 });
+
   useEffect(() => {
-    const moveScroll = (delta, gesture) => {
-      targetZRef.current = advanceEndingGate(endingGateRef.current, {
-        current: cameraZRef.current, target: targetZRef.current, delta, gesture, now: performance.now(),
-        start: brandStart, hold: maxZ - 100, contentStart: maxZ + window.innerHeight, total: totalMaxZ
-      });
+    const moveScroll = (delta, isNewGesture = false) => {
+      if (activePage !== 'home') return;
+      const current = cameraZRef.current;
+      const target = targetZRef.current;
+      const hold = aboutHoldRef.current;
+      const now = performance.now();
+
+      // If scrolling backwards into the tunnel
+      if (delta < 0) {
+        hold.holding = false;
+        if (target + delta < maxZ) {
+          hold.released = false;
+        }
+        targetZRef.current = Math.max(0, Math.min(totalMaxZ, target + delta));
+        return;
+      }
+
+      // Arriving fully at About (full view is reached at contentStart = maxZ + viewportH)
+      const aboutFullView = maxZ + viewportH;
+      if (!hold.released && current < aboutFullView && (target + delta) >= aboutFullView) {
+        hold.holding = true;
+        hold.enteredAt = now;
+        targetZRef.current = aboutFullView;
+        return;
+      }
+
+      // If in hold state on the About section, release after pause or after brief delay so it never locks
+      if (hold.holding) {
+        if ((isNewGesture && (now - hold.enteredAt >= 250)) || (now - hold.enteredAt >= 500)) {
+          hold.holding = false;
+          hold.released = true;
+          targetZRef.current = Math.max(0, Math.min(totalMaxZ, aboutFullView + delta));
+        } else {
+          targetZRef.current = aboutFullView;
+        }
+        return;
+      }
+
+      targetZRef.current = Math.max(0, Math.min(totalMaxZ, target + delta));
     };
+
     const handleWheel = (e) => {
-      if (booting || activeModalProject || adminOpen || menuOpen) return;
+      if (booting || activeModalProject || adminOpen || menuOpen || activePage !== 'home') return;
       if (e.ctrlKey || e.target.closest('input, textarea, select')) return;
       e.preventDefault();
       const delta = (e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1);
       const input = gestureRef.current;
       const now = performance.now();
-      if (now - input.lastWheel > 240) input.wheel += 1;
+      const isNew = (now - input.lastWheel > 240);
+      if (isNew) input.wheel += 1;
       input.lastWheel = now;
       const mult = isMobile ? 1.6 : (cameraZRef.current > maxZ ? 1.15 : 1.5);
-      moveScroll(delta * mult, `wheel-${input.wheel}`);
+      moveScroll(delta * mult, isNew);
     };
 
     let touchLastY = 0;
@@ -181,7 +218,7 @@ export default function App() {
     let touchActive = false;
 
     const handleTouchStart = (e) => {
-      if (booting || activeModalProject || adminOpen || menuOpen) return;
+      if (booting || activeModalProject || adminOpen || menuOpen || activePage !== 'home') return;
       if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .color-wipe')) { touchActive = false; return; }
       const video = e.target.closest('video');
       if (video && e.touches[0].clientY > video.getBoundingClientRect().bottom - 48) { touchActive = false; return; }
@@ -193,7 +230,7 @@ export default function App() {
     };
 
     const handleTouchMove = (e) => {
-      if (activeModalProject || adminOpen || menuOpen || !touchActive) return;
+      if (activeModalProject || adminOpen || menuOpen || !touchActive || activePage !== 'home') return;
       if (e.touches.length !== 1) { touchActive = false; return; }
       e.preventDefault();
       const y = e.touches[0].clientY;
@@ -205,17 +242,17 @@ export default function App() {
         touchVelocity = touchVelocity * 0.3 + instantV * 0.7;
       }
       const touchMult = cameraZRef.current > maxZ ? 1.5 : 2.2;
-      moveScroll(dy * touchMult, `touch-${gestureRef.current.touch}`);
-      if (endingGateRef.current.holding) touchVelocity = 0;
+      moveScroll(dy * touchMult, false);
+      if (aboutHoldRef.current.holding) touchVelocity = 0;
       touchLastY = y;
       touchLastTime = now;
     };
 
     const handleTouchEnd = () => {
-      if (!touchActive) return;
+      if (!touchActive || activePage !== 'home') return;
       touchActive = false;
       const momentum = reducedMotion ? 0 : touchVelocity * 0.35;
-      moveScroll(momentum, `touch-${gestureRef.current.touch}`);
+      moveScroll(momentum, true);
     };
 
     window.addEventListener('wheel', handleWheel, { passive: false });
@@ -232,9 +269,9 @@ export default function App() {
       window.removeEventListener('touchend', handleTouchEnd);
       window.removeEventListener('touchcancel', cancelTouch);
     };
-  }, [totalMaxZ, maxZ, isMobile, activeModalProject, adminOpen, menuOpen, reducedMotion, brandStart, booting]);
+  }, [totalMaxZ, maxZ, isMobile, activeModalProject, adminOpen, menuOpen, reducedMotion, booting, activePage]);
 
-  // Keyboard navigation (legacy: ArrowDown/Right +380, ArrowUp/Left -380, Escape closes modal)
+  // Keyboard navigation
   useEffect(() => {
     const onKey = (e) => {
       if (booting) return;
@@ -247,48 +284,63 @@ export default function App() {
         if (e.key === 'Escape') setMenuOpen(false);
         return;
       }
-      if (activeModalProject) return;
-      if (!e.repeat) gestureRef.current.key += 1;
+      if (activeModalProject || activePage !== 'home') return;
       if (e.key === 'Home' || e.key === 'End') {
-        Object.assign(endingGateRef.current, createEndingGate(), { released: e.key === 'End' });
         e.preventDefault(); targetZRef.current = e.key === 'Home' ? 0 : totalMaxZ;
       }
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
-        targetZRef.current = advanceEndingGate(endingGateRef.current, {
-          current: cameraZRef.current, target: targetZRef.current, delta: 380, gesture: `key-${gestureRef.current.key}`,
-          now: performance.now(), start: brandStart, hold: maxZ - 100, contentStart: maxZ + window.innerHeight, total: totalMaxZ
-        });
+        targetZRef.current = Math.max(0, Math.min(totalMaxZ, targetZRef.current + 380));
       }
       if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
-        targetZRef.current = advanceEndingGate(endingGateRef.current, {
-          current: cameraZRef.current, target: targetZRef.current, delta: -380, gesture: `key-${gestureRef.current.key}`,
-          now: performance.now(), start: brandStart, hold: maxZ - 100, contentStart: maxZ + window.innerHeight, total: totalMaxZ
-        });
+        targetZRef.current = Math.max(0, Math.min(totalMaxZ, targetZRef.current - 380));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [totalMaxZ, activeModalProject, adminOpen, menuOpen, brandStart, maxZ, booting]);
+  }, [totalMaxZ, activeModalProject, adminOpen, menuOpen, maxZ, booting, activePage]);
 
-  // Navigation jumping to exact section offsets
+  // Navigation jumping
   const handleNavigate = (target) => {
     setMenuOpen(false);
-    Object.assign(endingGateRef.current, createEndingGate(), { released: typeof target !== 'number' || target > maxZ });
+    if (target === 'work') {
+      setActivePage('work');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (target === 'contact') {
+      setActivePage('contact');
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (target === 'home' || target === 0) {
+      setActivePage('home');
+      targetZRef.current = 0;
+      return;
+    }
+
+    // Navigating within home page sections
+    if (activePage !== 'home') {
+      setActivePage('home');
+    }
+
     if (typeof target === 'number') {
       targetZRef.current = target;
       return;
     }
 
     let sectionEl = null;
-    if (target === 'about') sectionEl = aboutRef.current;
+    if (target === 'about') {
+      aboutHoldRef.current.released = true;
+      targetZRef.current = maxZ + viewportH;
+      return;
+    }
     if (target === 'services') sectionEl = document.getElementById('craftStudio');
     if (target === 'showreel') sectionEl = showreelRef.current;
-    if (target === 'work') sectionEl = workRef.current;
-    if (target === 'contact') sectionEl = contactRef.current;
 
-    if (sectionEl) {
+    if (sectionEl && trackRef.current) {
+      aboutHoldRef.current.released = true;
       const relativeTop = sectionEl.getBoundingClientRect().top - trackRef.current.getBoundingClientRect().top;
       const headerOffset = target === 'services' ? (isMobile ? 90 : 110) : 0;
       targetZRef.current = Math.min(totalMaxZ, maxZ + viewportH + Math.max(0, relativeTop - headerOffset));
@@ -307,11 +359,10 @@ export default function App() {
     }
   };
 
-  // Continuous scroll offset calculation.
+  // Continuous scroll offset calculation:
   // 1) When cameraZ <= maxZ: CardTunnel is active. Content track is parked below the screen (100vh).
-  // 2) At ctaThreshold: EndingScreen appears and stays completely PINNED / FIXED in place.
-  // 3) When cameraZ > maxZ and < maxZ + viewportH: Content track rolls up smoothly from bottom.
-  // 4) Beyond maxZ + viewportH: Content track scrolls seamlessly through About -> Showreel -> Work -> Contact.
+  // 2) When cameraZ > maxZ and < contentStart: Content track rolls up smoothly from bottom into full view.
+  // 3) Beyond contentStart: Content track scrolls seamlessly through About -> Showreel.
   const contentStart = maxZ + viewportH;
   let trackY;
   if (cameraZ >= contentStart) {
@@ -325,10 +376,29 @@ export default function App() {
   }
   const trackTransform = `translate3d(0, ${trackY}, 0)`;
 
-  const ctaThreshold = brandStart;
-  const isEndingVisible = cameraZ >= ctaThreshold && cameraZ < contentStart;
+  // Keep the floating navigation available throughout the experience.
+  const isHeaderVisible = !booting;
 
-  const isLight = theme === 'light';
+  const currentSection = React.useMemo(() => {
+    if (activePage === 'work') return 'work';
+    if (activePage === 'contact') return 'contact';
+    if (cameraZ < maxZ) return 'home';
+    const contentStart = maxZ + viewportH;
+    if (cameraZ < contentStart + 1200) return 'about';
+    const craftStudioEl = typeof document !== 'undefined' ? document.getElementById('craftStudio') : null;
+    const showreelEl = showreelRef.current;
+    if (trackRef.current && showreelEl) {
+      const showreelRel = showreelEl.getBoundingClientRect().top - trackRef.current.getBoundingClientRect().top;
+      if (cameraZ >= contentStart + showreelRel - 200) return 'showreel';
+    }
+    if (trackRef.current && craftStudioEl) {
+      const craftRel = craftStudioEl.getBoundingClientRect().top - trackRef.current.getBoundingClientRect().top;
+      if (cameraZ >= contentStart + craftRel - 250) return 'services';
+    }
+    return 'about';
+  }, [activePage, cameraZ, maxZ, viewportH]);
+
+  const isLight = activePage === 'work' ? true : (activePage === 'contact' ? false : theme === 'light');
 
   return (
     <>
@@ -337,11 +407,39 @@ export default function App() {
       {/* Header */}
       <Header
         theme={theme}
+        visible={isHeaderVisible}
+        activePage={activePage}
+        activeSection={currentSection}
         onNavigate={handleNavigate}
         menuOpen={menuOpen}
         onToggleMenu={() => setMenuOpen((open) => !open)}
         onAdmin={() => { setMenuOpen(false); setAdminOpen(true); }}
       />
+
+      {/* Standalone Page: WORK */}
+      {activePage === 'work' && (
+        <div className="standalone-page theme-light" tabIndex={0}>
+          <WorkSection
+            projects={projects}
+            onProjectClick={openProject}
+            onBack={() => handleNavigate('home')}
+            onNext={() => handleNavigate('contact')}
+            onRowHover={(p) => setHoveredProject(p)}
+            scrollOffset={0}
+          />
+        </div>
+      )}
+
+      {/* Standalone Page: CONTACT */}
+      {activePage === 'contact' && (
+        <div className="standalone-page" tabIndex={0}>
+          <ContactSection
+            onBack={() => handleNavigate('home')}
+            onScrollTop={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            scrollOffset={0}
+          />
+        </div>
+      )}
 
       {/* Phase 1: 3D Card Tunnel */}
       <CardTunnel
@@ -350,24 +448,17 @@ export default function App() {
         maxZ={maxZ}
         ready={!booting}
         mobileMode={mobilePerformance}
-        paused={booting || Boolean(activeModalProject) || menuOpen || cameraZ > maxZ}
+        paused={booting || Boolean(activeModalProject) || menuOpen || cameraZ > maxZ || activePage !== 'home'}
         onCardClick={(card, element) => {
           if (card.project) openProject(card.project, element);
         }}
       />
 
-      {/* Dedicated Black Ending Screen (Pinned at the end of the 3D Tunnel) */}
-      <EndingScreen
-        visible={isEndingVisible}
-        onEnterWork={() => handleNavigate('work')}
-        onContinue={() => handleNavigate('about')}
-      />
-
-      {/* Phase 2: Continuous Flow Track (About -> Showreel -> Work -> Contact) */}
+      {/* Phase 2: Continuous Flow Track (About -> Showreel) */}
       <div
         id="pageContentWrapper"
         className={`page-content-wrapper${isLight ? ' theme-light' : ''}`}
-        style={{ pointerEvents: cameraZ >= contentStart - 100 ? 'auto' : 'none' }}
+        style={{ pointerEvents: cameraZ >= maxZ - 100 && activePage === 'home' ? 'auto' : 'none' }}
       >
         <div
           id="pageContentTrack"
@@ -387,25 +478,7 @@ export default function App() {
               mobileMode={mobilePerformance}
               onBack={() => handleNavigate('about')}
               onNext={() => handleNavigate('work')}
-              scrollOffset={cameraZ}
-            />
-          </div>
-
-          <div ref={workRef}>
-            <WorkSection
-              projects={projects}
-              onProjectClick={openProject}
-              onBack={() => handleNavigate('showreel')}
-              onNext={() => handleNavigate('contact')}
-              onRowHover={(p) => setHoveredProject(p)}
-              scrollOffset={cameraZ}
-            />
-          </div>
-
-          <div ref={contactRef}>
-            <ContactSection
-              onBack={() => handleNavigate('work')}
-              onScrollTop={() => handleNavigate(0)}
+              onContact={() => handleNavigate('contact')}
               scrollOffset={cameraZ}
             />
           </div>

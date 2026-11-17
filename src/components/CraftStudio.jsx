@@ -5,8 +5,7 @@ import useReducedMotion from '../hooks/useReducedMotion.js';
 const DISCIPLINES = [
   { name: 'EDITING', heading: 'Find the rhythm.', detail: 'Every cut changes the story. Scrub through a sequence of frames and watch the picture break apart, then resolve.', instruction: 'SCRUB THE CUT', a: 'DECONSTRUCT', b: 'RESOLVE' },
   { name: 'COLOR', heading: 'From log look to final.', detail: 'Scroll to build contrast and color in a moving cinematic shot. The flat log look is a demonstration treatment, not original camera LOG.', instruction: 'SCROLL TO DEVELOP THE GRADE', a: 'LOG LOOK', b: 'FINAL GRADE' },
-  { name: 'SOUND', heading: 'Feel every frequency.', detail: 'Sound design, dialogue cleanup and a balanced final mix. We give every cut depth, clarity and impact.', instruction: 'PLAY THE SONIC STUDY', a: '58 HZ', b: 'IMMERSIVE / STEREO' },
-  { name: 'FINISHING', heading: 'Ready for every screen.', detail: 'The final polish before delivery: conform, quality control and mastering for every screen and format.', instruction: 'EXPLORE THE DELIVERY FORMATS', a: 'CONFORM', b: 'DELIVERY READY' }
+  { name: 'SOUND', heading: 'Feel every frequency.', detail: 'Sound design, dialogue cleanup and a balanced final mix. We give every cut depth, clarity and impact.', instruction: 'PLAY THE SONIC STUDY', a: '58 HZ', b: 'IMMERSIVE / STEREO' }
 ];
 const FRAME_PATHS = ['/craft-frame-1.jpg', '/craft-frame-2.jpg', '/craft-frame-3.jpg', '/craft-frame-4.jpg', '/craft-frame-5.jpg'];
 
@@ -131,10 +130,11 @@ export default function CraftStudio({ scrollOffset = 0 }) {
   };
   const onTabKey = event => {
     let next;
-    if (event.key === 'ArrowRight') next = (pendingTab.current + 1) % 4;
-    if (event.key === 'ArrowLeft') next = (pendingTab.current + 3) % 4;
+    const len = DISCIPLINES.length;
+    if (event.key === 'ArrowRight') next = (pendingTab.current + 1) % len;
+    if (event.key === 'ArrowLeft') next = (pendingTab.current + len - 1) % len;
     if (event.key === 'Home') next = 0;
-    if (event.key === 'End') next = 3;
+    if (event.key === 'End') next = len - 1;
     if (next === undefined) return;
     event.preventDefault(); event.stopPropagation(); select(next);
     document.getElementById(`craft-tab-${next}`)?.focus();
@@ -142,7 +142,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
 
   return (
     <div id="craftStudio" ref={rootRef} className="craft-studio">
-      <div className="craft-topline"><span>THE CRAFT / INTERACTIVE STUDIES</span><span>04 DISCIPLINES. ONE VISION.</span></div>
+      <div className="craft-topline"><span>THE CRAFT / INTERACTIVE STUDIES</span><span>03 DISCIPLINES. ONE VISION.</span></div>
       <div className="craft-tabs" role="tablist" aria-label="Explore our disciplines" onKeyDown={onTabKey}>
         {DISCIPLINES.map((discipline, index) => <button key={discipline.name} id={`craft-tab-${index}`} role="tab" aria-selected={active === index} aria-controls="craft-panel" tabIndex={active === index ? 0 : -1} onClick={() => select(index)}><small>0{index + 1}</small>{discipline.name}<span aria-hidden="true">↗</span></button>)}
       </div>
@@ -156,16 +156,6 @@ export default function CraftStudio({ scrollOffset = 0 }) {
               <button className="color-video-toggle" onClick={toggleColor} aria-label={colorPlaying ? 'Pause color study' : 'Play color study'}>{colorPlaying ? 'Ⅱ PAUSE' : '▶ PLAY'}</button>
               <div className="grade-progress-track" aria-hidden="true"><i style={{transform:`scaleX(${progress})`}}/></div>
             </>}
-            {item.name === 'FINISHING' && <div className="finishing-study">
-              <div className="finishing-monitor" style={{ aspectRatio: format.replace(':','/'), transform: reduced ? 'none' : `rotateY(${(1-progress)*-9}deg) rotateX(${(1-progress)*5}deg)` }}>
-                <video ref={finishingVideoRef} src="/color-study.mp4" muted loop playsInline autoPlay={visible && !reduced} preload="metadata" />
-                <div className="delivery-safe-area" aria-hidden="true"><span>TITLE SAFE / 80%</span></div>
-                <div className="delivery-crosshair" aria-hidden="true"/>
-                <span className="delivery-readout">{format} / MASTER</span>
-              </div>
-              <div className="delivery-formats" role="group" aria-label="Delivery format">{['16:9','1:1','9:16'].map(ratio=><button key={ratio} onClick={()=>setFormat(ratio)} aria-pressed={format===ratio}>{ratio}</button>)}</div>
-              <span className="finishing-caption">CONFORM / QUALITY CONTROL / DELIVERY</span>
-            </div>}
             {item.name === 'SOUND' && <div className={`sonic-study${playing ? ' playing' : ''}`}><div className="sonic-ring" aria-hidden="true"/><div className="sonic-spectrum" aria-hidden="true">{Array.from({ length: 56 }, (_, i) => <i key={i} ref={el => barsRef.current[i] = el} style={{ transform: `scaleY(${.08 + Math.pow(Math.sin(i * .39), 2) * .28})` }} />)}</div><button className="sonic-play" aria-label={playing ? 'Stop sonic study' : 'Play sonic study'} aria-pressed={playing} onClick={playSound}>{playing ? 'Ⅱ' : '▶'}<span>{playing ? 'STOP SOUND' : 'PLAY SOUND'}</span></button><span className="sonic-caption">SYNTHESIZED STUDY / 06 SEC</span></div>}
           </div>
           <div className="craft-corner top-left" aria-hidden="true"/><div className="craft-corner bottom-right" aria-hidden="true"/>

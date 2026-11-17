@@ -72,30 +72,11 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
     update();
     return () => cancelAnimationFrame(frame);
   }, [interactive, cards, mobileMode, projectionScroll, vw, vh]);
-  const motionRef = useRef({ x: 0, y: 0, targetX: 0, targetY: 0 });
   useEffect(() => {
-    const rig = rigRef.current;
-    if (reducedMotion || mobileMode) { rig.style.transform = 'none'; return; }
-    if (paused) return;
-    let frame;
-    const motion = motionRef.current;
-    const move = event => {
-      if (event.pointerType === 'touch') return;
-      motion.targetX = (event.clientX / window.innerWidth - .5) * 2;
-      motion.targetY = (event.clientY / window.innerHeight - .5) * 2;
-    };
-    const reset = () => { motion.targetX = 0; motion.targetY = 0; };
-    const loop = time => {
-      motion.x += (motion.targetX - motion.x) * .055;
-      motion.y += (motion.targetY - motion.y) * .055;
-      rig.style.transform = `rotateX(${-motion.y * 5}deg) rotateY(${motion.x * 7}deg) translate3d(${-motion.x * 20}px, ${-motion.y * 16 + Math.sin(time * .0007) * 5}px, 0)`;
-      frame = requestAnimationFrame(loop);
-    };
-    window.addEventListener('pointermove', move, { passive: true });
-    document.addEventListener('pointerleave', reset);
-    frame = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('pointermove', move); document.removeEventListener('pointerleave', reset); };
-  }, [reducedMotion, paused, mobileMode]);
+    if (rigRef.current) {
+      rigRef.current.style.transform = 'none';
+    }
+  }, []);
 
   const spread = isMobile ? 1.2 : 1.6;
   const spreadY = isMobile ? 2.4 : spread;
@@ -129,9 +110,6 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
     <>
     <div id="viewport" ref={viewportRef} aria-hidden={cameraZ > maxZ} style={{ pointerEvents: 'none' }}>
       <div className="tunnel-atmosphere" aria-hidden="true" />
-      <div className="tunnel-hud" aria-hidden="true" style={{ opacity: cameraZ < maxZ - 900 ? 1 : 0 }}>
-        <span>SELECTED WORK / VOL. 01</span><span>DEPTH {String(Math.round(cameraZ)).padStart(5, '0')} M</span>
-      </div>
       <div className="camera-rig" ref={rigRef}>
       <div
         id="scene"
@@ -141,15 +119,6 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
         }}
       >
         {!mobileMode && <div className="depth-grid" aria-hidden="true" />}
-        {['EDITING', 'COLORING', 'SOUND', 'FINISHING'].map((word, index) => {
-          const z = (-800 - index * 2200) * zStretch;
-          const relative = z + cameraZ;
-          if(mobileMode && (relative < -1800 || relative > 1600)) return null;
-          return <div key={word} className={`depth-type depth-type-${index}`} aria-hidden="true" style={{
-            transform: `translate(-50%, -50%) translate3d(${index % 2 ? 180 : -180}px, ${index % 2 ? -250 : 260}px, ${z}px) rotateY(${index % 2 ? -12 : 12}deg)`,
-            opacity: clamp((1600 - relative) / 1000, 0, 1), visibility: relative > 1600 ? 'hidden' : 'visible'
-          }}><span className="depth-type-index">0{index + 1} / DISCIPLINE</span>{word}</div>;
-        })}
         {cards.map((card, i) => {
           const z = card.z * zStretch;
           const effectiveZ = z + cameraZ;
@@ -164,8 +133,6 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
 
           const curX = card.x * spread * (1 - cf);
           const curY = card.y * spreadY * (1 - cf);
-          const curRx = card.rx * 2.4 * (1 - cf);
-          const curRy = card.ry * 3 * (1 - cf);
 
           // Focus scaling
           const targetFocusW = isMobile ? vw * 0.7 : vw * 0.42;
@@ -210,7 +177,7 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
             `${(curX / 100) * vw + exitOffsetX}px, ` +
             `${(curY / 100) * vh + exitOffsetY}px, ` +
             `${z}px) ` +
-            `rotateX(${curRx}deg) rotateY(${curRy}deg) scale(${holdScale})`;
+            `scale(${holdScale})`;
 
           return (
             <div
@@ -251,8 +218,6 @@ export default function CardTunnel({ cards, cameraZ, maxZ, onCardClick, paused =
         })}
       </div>
       </div>
-      <div className="tunnel-heading" style={{ opacity: clamp(1 - cameraZ / 1400, 0, 1) }}><span>POST PRODUCTION / CAIRO / WORLDWIDE</span><h2>Beyond<em>the frame.</em></h2></div>
-      <div className="tunnel-reticle" aria-hidden="true" style={{ opacity: cameraZ < 600 ? 1 : 0 }}><span>SCROLL TO TRAVEL</span><span>CLICK A FRAME TO ENTER</span></div>
     </div>
     <div ref={hitLayerRef} className="card-hit-layer" aria-label="Project frames" style={{ visibility: interactive ? 'visible' : 'hidden' }} inert={!interactive ? '' : undefined}>
       {cards.map((card,i) => <button

@@ -25,7 +25,21 @@ export default function ContactSection({ onBack, onScrollTop, scrollOffset = 0 }
     <section id="contactSection" ref={containerRef} className="cult-section kinetic-contact" aria-label="Contact Dollar Creative Lab">
       <div className="contact-space" aria-hidden="true"><span>CONTACT</span><i className="contact-orbit"/><i className="contact-orbit orbit-alt"/></div>
       <div id="contactInner" className="cult-section-inner">
-        <div className="cult-eyebrow"> OPEN FOR THE NEXT GREAT STORY</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+          <div className="cult-eyebrow" style={{ margin: 0 }}> OPEN FOR THE NEXT GREAT STORY</div>
+          {onBack && (
+            <button
+              type="button"
+              className="archive-back-btn"
+              onClick={onBack}
+              aria-label="Back to Home"
+            >
+              <span className="bracket bracket-left">[</span>
+              <span>← BACK</span>
+              <span className="bracket bracket-right">]</span>
+            </button>
+          )}
+        </div>
         <div className="cult-contact-wrap">
           <div><span className="contact-chapter">CAIRO / WORLDWIDE</span><h2 className="cult-contact-main-heading"><SplitText tag="span" className="contact-main-line" inView={inView} stagger={.08}>Let’s make</SplitText><SplitText tag="span" className="contact-secondary" inView={inView} delay={.15} stagger={.08}>the next cut.</SplitText></h2><p className="contact-intro">For directors, creators and brands with a story worth telling. Bring the idea. We’ll shape what comes next.</p><a className="contact-project-link" href="mailto:contact@dollarcreativelab.com">START A PROJECT <span aria-hidden="true">↗</span></a></div>
           <div className="cult-contact-card"><div className="contact-details" onPointerMove={tilt} onPointerLeave={reset}>

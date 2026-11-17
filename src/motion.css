@@ -1,11 +1,11 @@
 /* Shared timing for viewport reveals, presence changes and pointer previews. */
 [data-motion-state] { transform-origin:50% 70%; }
 [data-motion-state="entering"],[data-motion-state="exiting"] { will-change:opacity,translate,rotate,scale; }
-.studio-ready .site-header .site-logo { animation:header-entrance .75s .05s cubic-bezier(.16,1,.3,1) both; }
+.site-header.visible .site-logo { animation:header-entrance .75s .05s cubic-bezier(.16,1,.3,1) both; }
 @keyframes header-entrance { from { opacity:0;translate:0 -18px; } to { opacity:1;translate:0 0; } }
 @media(min-width:769px) {
-  .studio-ready .site-header nav>a,.studio-ready .site-header nav>button { animation:header-entrance .75s .15s cubic-bezier(.16,1,.3,1) both; }
-  .studio-ready .site-header nav>:nth-child(2) { animation-delay:.2s; }.studio-ready .site-header nav>:nth-child(3) { animation-delay:.25s; }.studio-ready .site-header nav>:nth-child(4) { animation-delay:.3s; }.studio-ready .site-header nav>:nth-child(5) { animation-delay:.35s; }.studio-ready .site-header nav>:nth-child(6) { animation-delay:.4s; }
+  .site-header.visible nav>a,.site-header.visible nav>button { animation:header-entrance .75s .15s cubic-bezier(.16,1,.3,1) both; }
+  .site-header.visible nav>:nth-child(2) { animation-delay:.2s; }.site-header.visible nav>:nth-child(3) { animation-delay:.25s; }.site-header.visible nav>:nth-child(4) { animation-delay:.3s; }.site-header.visible nav>:nth-child(5) { animation-delay:.35s; }.site-header.visible nav>:nth-child(6) { animation-delay:.4s; }
 }
 .ending-word-mask>span { transition:opacity .35s,translate .4s cubic-bezier(.4,0,.6,1); }
 .ending-manifesto:not(.visible) .ending-word-mask>span { opacity:0;translate:0 -20px; }
@@ -36,7 +36,7 @@
 @media(prefers-reduced-motion:reduce) {
   [data-motion-state] { opacity:1 !important;translate:none !important;rotate:none !important;scale:none !important; }
   .work-preview-shell,.ending-word-mask>span { transition:none; }
-  .studio-ready .site-header .site-logo,.studio-ready .site-header nav>a,.studio-ready .site-header nav>button,.craft-visual,.project-credits[open] .project-credits-body { animation:none; }
+  .site-header.visible .site-logo,.site-header.visible nav>a,.site-header.visible nav>button,.craft-visual,.project-credits[open] .project-credits-body { animation:none; }
 }
 .admin-dialog { animation:admin-backdrop .3s ease both; }
 .admin-window { animation:admin-enter .55s cubic-bezier(.16,1,.3,1) both; }
