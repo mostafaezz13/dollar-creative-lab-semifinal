@@ -7,6 +7,9 @@ const DISCIPLINES = [
   { name: 'COLOR', heading: 'From log look to final.', detail: 'Scroll to build contrast and color in a moving cinematic shot. The flat log look is a demonstration treatment, not original camera LOG.', instruction: 'SCROLL TO DEVELOP THE GRADE', a: 'LOG LOOK', b: 'FINAL GRADE' },
   { name: 'SOUND', heading: 'Feel every frequency.', detail: 'Sound design, dialogue cleanup and a balanced final mix. We give every cut depth, clarity and impact.', instruction: 'PLAY THE SONIC STUDY', a: '58 HZ', b: 'IMMERSIVE / STEREO' }
 ];
+// Editorial headings: the closing word is set in green italics.
+const headingLead = text => text.slice(0, text.lastIndexOf(' ') + 1);
+const headingTail = text => text.slice(text.lastIndexOf(' ') + 1);
 const FRAME_PATHS = ['/craft-frame-1.jpg', '/craft-frame-2.jpg', '/craft-frame-3.jpg', '/craft-frame-4.jpg', '/craft-frame-5.jpg'];
 
 export default function CraftStudio({ scrollOffset = 0 }) {
@@ -143,9 +146,9 @@ export default function CraftStudio({ scrollOffset = 0 }) {
 
   return (
     <div id="craftStudio" ref={rootRef} className="craft-studio">
-      <div className="craft-topline"><span>THE CRAFT / INTERACTIVE STUDIES</span><span>03 DISCIPLINES. ONE VISION.</span></div>
+      <div className="craft-topline ed-mast"><span>The Craft</span><span>Interactive studies</span><span>03 Disciplines. One Vision.</span><span>p. 04</span></div>
       <div className="craft-tabs" role="tablist" aria-label="Explore our disciplines" onKeyDown={onTabKey}>
-        {DISCIPLINES.map((discipline, index) => <button key={discipline.name} id={`craft-tab-${index}`} role="tab" aria-selected={active === index} aria-controls="craft-panel" tabIndex={active === index ? 0 : -1} onClick={() => select(index)}><small>0{index + 1}</small>{discipline.name}<span aria-hidden="true">↗</span></button>)}
+        {DISCIPLINES.map((discipline, index) => <button key={discipline.name} id={`craft-tab-${index}`} role="tab" aria-selected={active === index} aria-controls="craft-panel" tabIndex={active === index ? 0 : -1} onClick={() => select(index)}><b className="ed-numeral" aria-hidden="true">0{index + 1}</b><small>Chapter 0{index + 1}</small><span className="ed-tab-name">{discipline.name.charAt(0) + discipline.name.slice(1).toLowerCase()}</span></button>)}
         <span className="craft-tab-playhead" aria-hidden="true" style={{ '--tab': active }} />
       </div>
       <div id="craft-panel" role="tabpanel" aria-labelledby={`craft-tab-${active}`}>
@@ -167,7 +170,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
         {item.name !== 'SOUND' && <div className="craft-scrubber" key={`scrubber-${active}`}><span>{item.a}</span><input type="range" min="0" max="100" value={Math.round(progress * 100)} aria-label={item.instruction} onChange={event => { const next = Number(event.target.value) / 100; if (item.name === 'COLOR') colorStartRef.current = scrollOffset - next * 480; setProgress(next); }} /><span>{item.b}</span></div>}
         {item.name === 'COLOR' && <p className="footage-attribution">Demo excerpt: <a href="https://mango.blender.org/" target="_blank" rel="noreferrer">Tears of Steel</a> · © Blender Foundation / Ian Hubert · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a> · Log-look treatment added for this preview.</p>}
         {videoError && <p className="media-error" role="status">{videoError}</p>}
-        <div className="craft-description" key={`description-${active}`}><div><span className="craft-instruction">{item.instruction} ↗</span><h3>{item.heading}</h3></div><p>{item.detail}</p></div>
+        <div className="craft-description" key={`description-${active}`}><div><span className="craft-instruction">{item.instruction} ↗</span><h3>{headingLead(item.heading)}<em>{headingTail(item.heading)}</em></h3></div><p>{item.detail}</p></div>
         {audioError && <p role="status" className="media-error">{audioError}</p>}
       </div>
     </div>

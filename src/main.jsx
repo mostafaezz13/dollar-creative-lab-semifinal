@@ -8,6 +8,7 @@ import './brand.css';
 import './motion.css';
 import './mobile-performance.css';
 import './editorial-motion.css';
+import './editorial.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

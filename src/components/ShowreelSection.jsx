@@ -1,7 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import useReveal from '../hooks/useReveal.js';
 import useScrollScene from '../hooks/useScrollScene.js';
-import SplitText from './SplitText.jsx';
 import FilmPlayer from './FilmPlayer.jsx';
 import ProjectControls from './ProjectControls.jsx';
 import { SHOWREEL } from '../data/showreel.js';
@@ -36,7 +35,7 @@ export default function ShowreelSection({
 
   const isInView = useReveal(
     containerRef,
-    '.cult-eyebrow, .cult-showreel-header, .showreel-custom-viewer, .showreel-description, .cult-showreel-footer > *',
+    '.ed-mast, .cult-showreel-header, .showreel-custom-viewer, .ed-credits, .cult-showreel-footer > *',
   );
 
   useScrollScene(containerRef, scrollOffset);
@@ -148,17 +147,17 @@ export default function ShowreelSection({
       </div>
 
       <div id="showreelInner" className="cult-section-inner">
-        <div className="cult-eyebrow">SOUND ON. WORLD OFF.</div>
+        <header className="ed-mast">
+          <span className="cult-eyebrow">Sound on. World off.</span>
+          <span>Feature presentation</span>
+          <span>Editing / Color / Sound / Finishing</span>
+          <span>p. 06</span>
+        </header>
 
         <div className="cult-showreel-header">
-          <h2 className="cult-showreel-title">
-            <SplitText type="words" inView={isInView}>
-              {SHOWREEL.title}
-            </SplitText>
+          <h2 className="cult-showreel-title ed-reel-title" aria-label={SHOWREEL.title}>
+            <span aria-hidden="true">Show<em>reel</em> ’{String(SHOWREEL.title.match(/\d{4}/)?.[0] || '2026').slice(2)}</span>
           </h2>
-          <div className="cult-showreel-meta">
-            EDITING / COLOR / SOUND / FINISHING
-          </div>
         </div>
 
         <div className="reel-perspective">
@@ -255,7 +254,12 @@ export default function ShowreelSection({
           </div>
         </div>
 
-        <p className="showreel-description">{SHOWREEL.description}</p>
+        <dl className="ed-credits">
+          <div><dt>Editing</dt><dd>Dollar Creative Lab</dd></div>
+          <div><dt>Color</dt><dd>Dollar Creative Lab</dd></div>
+          <div><dt>Sound</dt><dd>Dollar Creative Lab</dd></div>
+          <div><dt>Notes</dt><dd className="showreel-description">{SHOWREEL.description}</dd></div>
+        </dl>
 
         {error && <p className="media-error" role="status">{error}</p>}
 

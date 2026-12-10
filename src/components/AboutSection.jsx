@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import useReveal from '../hooks/useReveal.js';
 import useReducedMotion from '../hooks/useReducedMotion.js';
-import SplitText from './SplitText.jsx';
 import CraftStudio from './CraftStudio.jsx';
 
 // Highlight words for the scroll-driven color reveal
@@ -35,9 +34,13 @@ const ABOUT_HERO_TOKENS = [
   { text: 'craft.', bold: false }
 ];
 
+// Opening line of the spread; the rest of the sentence becomes the figure caption.
+const HEADLINE = ABOUT_HERO_TOKENS.slice(0, 11);
+const STANDFIRST = ABOUT_HERO_TOKENS.slice(11).map(token => token.text).join(' ');
+
 export default function AboutSection({ onNext, scrollOffset = 0 }) {
   const containerRef = useRef(null);
-  const isInView = useReveal(containerRef, '.cult-eyebrow, .grade-headline, .cult-about-subtext, .craft-topline, .craft-tabs button, .craft-stage, .craft-scrubber, .craft-description, .footage-attribution, .cult-quote-banner');
+  const isInView = useReveal(containerRef, '.ed-mast, .grade-headline, .ed-about-meta, .ed-about-figure, .cult-about-subtext, .craft-topline, .craft-tabs button, .craft-stage, .craft-scrubber, .craft-description, .footage-attribution, .cult-quote-banner');
   const reduced = useReducedMotion();
   const [revealProgress, setRevealProgress] = useState(0);
 
@@ -79,23 +82,24 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
       style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
     >
       <div id="aboutInner" className="cult-section-inner">
-        <div className="cult-eyebrow">
-          <SplitText type="chars" inView={isInView} stagger={0.03}>
-            About Dollar
-          </SplitText>
-        </div>
+        <header className="ed-mast">
+          <span className="cult-eyebrow"><b>Dollar</b> Creative Lab</span>
+          <span>Issue 01 — The Studio</span>
+          <span>Cairo / Worldwide</span>
+          <span>p. 02</span>
+        </header>
 
-        <div className="cult-about-hero">
+        <div className="cult-about-hero ed-about">
           {/* The headline is graded as the visitor scrolls: a before/after wipe
               moves from the flat log look to the final grade. */}
           <div className={`grade-headline${reduced ? ' is-graded' : ''}`} style={{ '--grade': reduced ? 1 : revealProgress }}>
             <h1 className="cult-about-lead grade-log">
-              {ABOUT_HERO_TOKENS.map((token, index) => (
+              {HEADLINE.map((token, index) => (
                 <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>
               ))}
             </h1>
             <div className="cult-about-lead grade-final" aria-hidden="true">
-              {ABOUT_HERO_TOKENS.map((token, index) => (
+              {HEADLINE.map((token, index) => (
                 <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>
               ))}
             </div>
@@ -104,17 +108,27 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
             </span>
           </div>
 
-          <p className="cult-about-subtext">
+          <aside className="ed-about-meta">
+            <div><small>Founded</small><span>Cairo, Egypt</span></div>
+            <div><small>Disciplines</small><span>Editing, Color, Sound</span></div>
+            <div><small>Studio</small><span>Old‑Cairo Al‑Manial</span></div>
+          </aside>
+
+          <figure className="ed-about-figure">
+            <img src="/craft-frame-2.jpg" alt="A still from a Dollar Creative Lab edit: a woman in a corner shop" loading="lazy" />
+            <figcaption><span>Fig. 01 — {STANDFIRST}</span><span>00:01:12:08</span></figcaption>
+          </figure>
+
+          <p className="cult-about-subtext ed-dropcap">
             Dollar Creative Lab was founded to shape culture through striking visual storytelling. We believe that the future of filmmaking lies in the unbreakable bond between pre-production, on-set vision, and post-production mastery.
           </p>
         </div>
 
         <CraftStudio scrollOffset={scrollOffset} />
 
-        <div className="cult-quote-banner">
-          <div className="cult-quote-text">
-            &quot;We are fascinated with projects that are post-production driven &amp; carry a high artistic appeal — transforming raw footage into enduring cinematic moments.&quot;
-          </div>
+        <blockquote className="cult-quote-banner ed-quote">
+          <span className="ed-kicker">Manifesto</span>
+          <p className="cult-quote-text">We are fascinated with projects that are post-production driven &amp; carry a high artistic appeal — transforming raw footage into enduring cinematic moments.</p>
           <button
             id="aboutToShowreelBtn"
             className="cult-next-btn group"
@@ -123,7 +137,7 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
           >
             <span>WATCH SHOWREEL</span> →
           </button>
-        </div>
+        </blockquote>
       </div>
     </section>
   );

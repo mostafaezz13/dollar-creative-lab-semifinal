@@ -3,6 +3,13 @@ import useReveal from '../hooks/useReveal.js';
 import useExitTransition from '../hooks/useExitTransition.js';
 import SplitText from './SplitText.jsx';
 
+// Catalogue titles repeat the client after a dash ("SHOFTAK FEN | Music Video — ARTIST");
+// the index shows only the film's own name, in title case.
+const cleanTitle = (title = '') => {
+  const name = title.replace(/\.(mp4|mov)$/i, '').split(/\s[|—-]\s|\s{2,}\|/)[0].replace(/[\s.|]+$/, '').trim();
+  return (name || '---').toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, sep, ch) => sep + ch.toUpperCase());
+};
+
 export default function WorkSection({ projects, onProjectClick, onBack, onNext, onRowHover, scrollOffset = 0 }) {
   const [activeCategory, setActiveCategory] = useState('ALL');
   const [activeYear, setActiveYear] = useState('ALL');
@@ -79,7 +86,9 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
             )}
             <div className="archive-topbar-title"><SplitText type="chars" inView={inView}>PROJECT ARCHIVE</SplitText></div>
           </div>
+          <span className="archive-topbar-meta">Index — {years.length > 2 ? `${years.at(-1)} / ${years[1]}` : 'All years'} · {projects.length} films</span>
         </div>
+        <h2 className="ed-work-title" aria-label="Selected Work"><span aria-hidden="true">Selected <em>Work</em></span></h2>
 
         {/* Filter grid */}
         <div className="archive-filter-grid">
@@ -146,8 +155,9 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
                 >
                   <i className="row-scrub" aria-hidden="true" />
                   <div className="row-idx">{idxStr}</div>
+                  <div className="row-thumb" aria-hidden="true">{p.poster && <img src={p.poster} alt="" loading="lazy" />}</div>
+                  <div className="row-title">{cleanTitle(p.title)}</div>
                   <div className="row-client">{p.client || '---'}</div>
-                  <div className="row-title">{p.title || '---'}</div>
                   <div className="row-role">{p.role || p.category || '---'}</div>
                   <div className="row-year">{p.year || '----'}</div>
                 </div>
