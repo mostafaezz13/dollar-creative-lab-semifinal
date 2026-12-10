@@ -37,7 +37,7 @@ const ABOUT_HERO_TOKENS = [
 
 export default function AboutSection({ onNext, scrollOffset = 0 }) {
   const containerRef = useRef(null);
-  const isInView = useReveal(containerRef, '.cult-eyebrow, .cult-about-lead, .cult-about-subtext, .craft-topline, .craft-tabs button, .craft-stage, .craft-scrubber, .craft-description, .footage-attribution, .cult-quote-banner');
+  const isInView = useReveal(containerRef, '.cult-eyebrow, .grade-headline, .cult-about-subtext, .craft-topline, .craft-tabs button, .craft-stage, .craft-scrubber, .craft-description, .footage-attribution, .cult-quote-banner');
   const reduced = useReducedMotion();
   const [revealProgress, setRevealProgress] = useState(0);
 
@@ -70,8 +70,6 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
 
   }, [scrollOffset]);
 
-  const totalWords = ABOUT_HERO_TOKENS.length;
-
   return (
     <section
       id="aboutSection"
@@ -88,34 +86,23 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
         </div>
 
         <div className="cult-about-hero">
-          {/* Scroll to Reveal Word-by-Word Hero */}
-          <h1 className="cult-about-lead" style={{ perspective: '800px', transformStyle: 'preserve-3d' }}>
-            {ABOUT_HERO_TOKENS.map((token, index) => {
-              // Word lights up as user scrolls through the section with a smooth buffer
-              const wordStep = index / totalWords;
-              const isLit = reduced || revealProgress >= wordStep;
-              // Smooth transition factor
-              const factor = Math.max(0, Math.min(1, (revealProgress - (wordStep - 0.08)) / 0.12));
-              const wordOpacity = reduced ? 1 : 0.45 + factor * 0.55;
-
-              return (
-                <span
-                  key={index}
-                  className="inline-block mr-[0.28em]"
-                  style={{
-                    color: isLit ? 'var(--soft-white)' : 'rgba(245, 243, 247, 0.25)',
-                    opacity: wordOpacity,
-                    transform: isLit ? 'translateY(0) scale(1)' : 'translateY(16px) rotateX(-12deg) scale(0.97)',
-                    textShadow: isLit ? '0 0 18px rgba(245,243,247,0.3)' : 'none',
-                    transition: 'color 0.45s ease, opacity 0.45s ease, transform 0.45s ease, text-shadow 0.45s ease',
-                    display: 'inline-block'
-                  }}
-                >
-                  {token.italic ? <em>{token.text}</em> : token.text}
-                </span>
-              );
-            })}
-          </h1>
+          {/* The headline is graded as the visitor scrolls: a before/after wipe
+              moves from the flat log look to the final grade. */}
+          <div className={`grade-headline${reduced ? ' is-graded' : ''}`} style={{ '--grade': reduced ? 1 : revealProgress }}>
+            <h1 className="cult-about-lead grade-log">
+              {ABOUT_HERO_TOKENS.map((token, index) => (
+                <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>
+              ))}
+            </h1>
+            <div className="cult-about-lead grade-final" aria-hidden="true">
+              {ABOUT_HERO_TOKENS.map((token, index) => (
+                <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>
+              ))}
+            </div>
+            <span className="grade-playhead" aria-hidden="true">
+              <span className="grade-chip"><i>LOG</i><b>GRADE</b></span>
+            </span>
+          </div>
 
           <p className="cult-about-subtext">
             Dollar Creative Lab was founded to shape culture through striking visual storytelling. We believe that the future of filmmaking lies in the unbreakable bond between pre-production, on-set vision, and post-production mastery.

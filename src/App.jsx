@@ -11,6 +11,8 @@ import AdminModal from './components/AdminModal.jsx';
 import useReducedMotion from './hooks/useReducedMotion.js';
 import useMobilePerformance from './hooks/useMobilePerformance.js';
 import WorkPreview from './components/WorkPreview.jsx';
+import EditTimeline, { smpte } from './components/EditTimeline.jsx';
+import CutTransition from './components/CutTransition.jsx';
 import { DEFAULT_PROJECTS, INITIAL_CARDS, PROJECTS_STORAGE_KEY } from './data/projects.js';
 
 const TUNNEL_PROJECT_LIMIT = 10;
@@ -301,8 +303,29 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
   }, [totalMaxZ, activeModalProject, adminOpen, menuOpen, maxZ, booting, activePage]);
 
-  // Navigation jumping
+  // Page changes are edited as cuts: the slate covers the screen, the page
+  // swaps underneath, then the slate wipes away.
+  const [cut, setCut] = useState(null);
+  const cutTimers = useRef([]);
+  useEffect(() => () => cutTimers.current.forEach(clearTimeout), []);
+  const CUT_LABELS = { work: 'Selected Work', contact: 'Contact', home: 'Opening Titles', about: 'The Studio', services: 'Craft', showreel: 'Showreel' };
   const handleNavigate = (target) => {
+    const pageOf = (t) => (t === 'work' || t === 'contact' ? t : 'home');
+    if (typeof target === 'string' && pageOf(target) !== activePage && !reducedMotion && !cut) {
+      setMenuOpen(false);
+      const id = Date.now();
+      setCut({ id, phase: 'in', label: CUT_LABELS[target] || target, timecode: smpte(totalMaxZ ? cameraZ / totalMaxZ : 0) });
+      cutTimers.current.push(setTimeout(() => {
+        navigateNow(target);
+        setCut((c) => c && { ...c, phase: 'out' });
+      }, 460));
+      cutTimers.current.push(setTimeout(() => setCut(null), 1060));
+      return;
+    }
+    navigateNow(target);
+  };
+
+  const navigateNow = (target) => {
     setMenuOpen(false);
     if (target === 'work') {
       setActivePage('work');
@@ -378,6 +401,32 @@ export default function App() {
 
   // Keep the floating navigation available throughout the experience.
   const isHeaderVisible = !booting;
+
+  const [chapterStarts, setChapterStarts] = useState(null);
+  useEffect(() => {
+    const measure = () => {
+      const track = trackRef.current;
+      const craft = document.getElementById('craftStudio');
+      const reel = showreelRef.current;
+      if (!track || !craft || !reel) return;
+      const base = track.getBoundingClientRect().top;
+      const rel = (el) => el.getBoundingClientRect().top - base;
+      const next = { services: maxZ + viewportH + rel(craft) - 250, showreel: maxZ + viewportH + rel(reel) - 200 };
+      setChapterStarts((prev) => (prev && Math.abs(prev.services - next.services) < 4 && Math.abs(prev.showreel - next.showreel) < 4 ? prev : next));
+    };
+    measure();
+    const t = setTimeout(measure, 600);
+    window.addEventListener('resize', measure);
+    return () => { clearTimeout(t); window.removeEventListener('resize', measure); };
+  }, [maxZ, viewportH, totalMaxZ, booting]);
+  const chapters = React.useMemo(() => [
+    { id: 'home', label: 'Titles', start: 0 },
+    { id: 'about', label: 'Studio', start: maxZ },
+    ...(chapterStarts ? [
+      { id: 'services', label: 'Craft', start: Math.min(chapterStarts.services, totalMaxZ) },
+      { id: 'showreel', label: 'Reel', start: Math.min(chapterStarts.showreel, totalMaxZ) },
+    ] : []),
+  ], [maxZ, chapterStarts, totalMaxZ]);
 
   const currentSection = React.useMemo(() => {
     if (activePage === 'work') return 'work';
@@ -492,15 +541,11 @@ export default function App() {
           only ever adds "hidden", so it stays at opacity 0) */}
       <button id="scrollHint" className={cameraZ < 250 ? 'visible' : 'hidden'} onClick={() => handleNavigate(900)}>SCROLL TO EXPLORE <span aria-hidden="true">↓</span></button>
 
-      {/* Progress bar (bottom, theme-aware) */}
-      <div
-        id="progressBar"
-        style={{
-          width: `${Math.min(100, (cameraZ / totalMaxZ) * 100)}%`,
-          backgroundColor: isLight ? 'rgba(8, 8, 11, 0.25)' : 'rgba(245, 243, 247, 0.25)',
-          transition: 'background-color 1.2s ease'
-        }}
-      />
+      {/* Edit timeline (bottom): chapters as clips, playhead + SMPTE timecode */}
+      {activePage === 'home' && !booting && (
+        <EditTimeline cameraZ={cameraZ} totalMaxZ={totalMaxZ} chapters={chapters} current={currentSection === 'home' ? 'home' : currentSection} light={isLight} onJump={handleNavigate} />
+      )}
+      <CutTransition cut={cut} />
 
       {adminOpen && <AdminModal projects={projects} onSave={saveProjects} onClose={closeAdmin} error={storageError} />}
       {/* Video Modal */}

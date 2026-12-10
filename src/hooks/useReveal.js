@@ -3,6 +3,8 @@ import useReducedMotion from './useReducedMotion.js';
 
 // Repeatable entrances/exits, using independent transforms so scene transforms
 // and pointer-driven tilt keep working on the same element.
+const WIPE = 'linear-gradient(90deg, #000 46%, transparent 54%)';
+
 export default function useReveal(ref, selector, dependency) {
   const [visible, setVisible] = useState(false);
   const reduced = useReducedMotion();
@@ -19,15 +21,23 @@ export default function useReveal(ref, selector, dependency) {
       const current = getComputedStyle(element);
       const from = { opacity: current.opacity, translate: current.translate, rotate: current.rotate, scale: current.scale };
       record.animation?.cancel();
+      // Elements are laid in like clips on a timeline: a left-to-right wipe
+      // with a short slide, and lifted out the same way when they leave.
       const to = show || reduced
         ? { opacity: '1', translate: '0 0', rotate: '0deg', scale: '1' }
-        : { opacity: '0', translate: `0 ${rect?.bottom < innerHeight / 2 ? '-24px' : '36px'}`, rotate: 'x -4deg', scale: '.985' };
+        : { opacity: '0', translate: `${rect?.bottom < innerHeight / 2 ? '18px' : '-26px'} 0`, rotate: '0deg', scale: '1' };
       if (reduced) { finish(element,to); element.dataset.motionState='visible'; return; }
       element.dataset.motionState = show ? 'entering' : 'exiting';
-      const animation = element.animate([from,to], {
-        duration: show ? 780 : 300,
-        delay: show ? (record.index % 5) * 42 : 0,
-        easing: show ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.4,0,.6,1)', fill:'both'
+      // The wipe is a mask, not clip-path: IntersectionObserver honours a
+      // target's own clip-path, so a zero-width clip would read as "left view".
+      const wipe = (position) => ({ maskImage: WIPE, WebkitMaskImage: WIPE, maskSize: '200% 100%', WebkitMaskSize: '200% 100%', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat', maskPosition: position, WebkitMaskPosition: position });
+      const keyframes = show
+        ? [{ ...from, ...wipe('100% 0') }, { ...to, ...wipe('0% 0') }]
+        : [{ ...from, ...wipe('0% 0') }, { ...to, ...wipe('-100% 0') }];
+      const animation = element.animate(keyframes, {
+        duration: show ? 820 : 320,
+        delay: show ? (record.index % 5) * 55 : 0,
+        easing: show ? 'cubic-bezier(.16,1,.3,1)' : 'cubic-bezier(.5,0,.75,0)', fill:'both'
       });
       record.animation = animation;
       animation.onfinish = () => {
@@ -49,7 +59,7 @@ export default function useReveal(ref, selector, dependency) {
       root.querySelectorAll(selector).forEach(element => {
         if (records.has(element)) return;
         records.set(element,{ show:false, animation:null, index:sequence++, previous:{opacity:element.style.opacity,translate:element.style.translate,rotate:element.style.rotate,scale:element.style.scale} });
-        if (!reduced) finish(element,{opacity:'0',translate:'0 36px',rotate:'x -4deg',scale:'.985'});
+        if (!reduced) finish(element,{opacity:'0',translate:'-26px 0',rotate:'0deg',scale:'1'});
         else finish(element,{opacity:'1',translate:'0 0',rotate:'0deg',scale:'1'});
         element.dataset.motionState=reduced?'visible':'hidden';
         observer.observe(element);

@@ -23,6 +23,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
   const [format, setFormat] = useState('16:9');
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState('next');
   const pendingTab=useRef(0);
   const [progress, setProgress] = useState(.55);
   const [playing, setPlaying] = useState(false);
@@ -126,7 +127,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
     if(index===active&&index===pendingTab.current)return;
     pendingTab.current=index;
     stopSound();
-    transition(()=>{colorStartRef.current = scrollOffset; setActive(index); setProgress(index === 1 ? 0 : .5); setAudioError(''); setVideoError('');});
+    transition(()=>{colorStartRef.current = scrollOffset; setDirection(index < active ? 'prev' : 'next'); setActive(index); setProgress(index === 1 ? 0 : .5); setAudioError(''); setVideoError('');});
   };
   const onTabKey = event => {
     let next;
@@ -145,9 +146,10 @@ export default function CraftStudio({ scrollOffset = 0 }) {
       <div className="craft-topline"><span>THE CRAFT / INTERACTIVE STUDIES</span><span>03 DISCIPLINES. ONE VISION.</span></div>
       <div className="craft-tabs" role="tablist" aria-label="Explore our disciplines" onKeyDown={onTabKey}>
         {DISCIPLINES.map((discipline, index) => <button key={discipline.name} id={`craft-tab-${index}`} role="tab" aria-selected={active === index} aria-controls="craft-panel" tabIndex={active === index ? 0 : -1} onClick={() => select(index)}><small>0{index + 1}</small>{discipline.name}<span aria-hidden="true">↗</span></button>)}
+        <span className="craft-tab-playhead" aria-hidden="true" style={{ '--tab': active }} />
       </div>
       <div id="craft-panel" role="tabpanel" aria-labelledby={`craft-tab-${active}`}>
-        <div ref={stageRef} className={`craft-stage craft-${item.name.toLowerCase()}${visible ? ' is-visible' : ''}${reduced ? ' motion-reduced' : ''}`} style={{ '--craft-progress': progress, '--craft-percent': `${progress * 100}%` }}>
+        <div ref={stageRef} data-direction={direction} className={`craft-stage craft-${item.name.toLowerCase()}${visible ? ' is-visible' : ''}${reduced ? ' motion-reduced' : ''}`} style={{ '--craft-progress': progress, '--craft-percent': `${progress * 100}%` }}>
           <div className="craft-visual" key={active}>
             {item.name === 'EDITING' && <><div className="edit-strips" aria-hidden="true">{FRAME_PATHS.map((src, index) => <div key={src} style={{ '--strip-index': index, transform: `translate3d(${(1 - progress) * (index % 2 ? 90 : -90)}px, ${(1 - progress) * (index - 2) * 32}px, ${(1 - progress) * -index * 100}px) rotateY(${(1 - progress) * (index - 2) * 14}deg)` }}><img src={progress > .92 ? FRAME_PATHS[2] : src} alt="" style={{ objectPosition: `${index * 25}% center` }} /><span>0{index + 1}</span></div>)}</div><div className="edit-timecode" aria-hidden="true">00:00:{String(Math.floor(progress * 24)).padStart(2, '0')}:<span>{String(Math.floor(progress * 96) % 24).padStart(2, '0')}</span></div></>}
             {item.name === 'COLOR' && <>
@@ -158,6 +160,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
             </>}
             {item.name === 'SOUND' && <div className={`sonic-study${playing ? ' playing' : ''}`}><div className="sonic-ring" aria-hidden="true"/><div className="sonic-spectrum" aria-hidden="true">{Array.from({ length: 56 }, (_, i) => <i key={i} ref={el => barsRef.current[i] = el} style={{ transform: `scaleY(${.08 + Math.pow(Math.sin(i * .39), 2) * .28})` }} />)}</div><button className="sonic-play" aria-label={playing ? 'Stop sonic study' : 'Play sonic study'} aria-pressed={playing} onClick={playSound}>{playing ? 'Ⅱ' : '▶'}<span>{playing ? 'STOP SOUND' : 'PLAY SOUND'}</span></button><span className="sonic-caption">SYNTHESIZED STUDY / 06 SEC</span></div>}
           </div>
+          <i className="craft-cut-line" key={`cut-${active}`} aria-hidden="true" />
           <div className="craft-corner top-left" aria-hidden="true"/><div className="craft-corner bottom-right" aria-hidden="true"/>
           <span className="craft-stage-number" aria-hidden="true">0{active + 1}</span>
         </div>

@@ -1,0 +1,103 @@
+/* Editorial motion: the site is cut like a film.
+   Timeline lay-ins, a graded headline, a projector gate, chapter cuts and a
+   splice. Every effect has a reduced-motion state at the end of this file. */
+
+:root { --dollar-green:var(--signal,#20d13a); --cut-ease:cubic-bezier(.16,1,.3,1); --cut-in:cubic-bezier(.7,0,.84,0); }
+
+/* ── About: before/after grade ── */
+.grade-headline { position:relative; max-width:1100px; margin-bottom:35px; --grade:0; }
+.grade-headline .cult-about-lead { margin:0; max-width:none; width:100%; }
+.grade-word { display:inline-block; margin-right:.28em; }
+.grade-log { color:#6f746c; }
+.grade-log em { color:#868b82; }
+.grade-final { position:absolute; inset:0; color:var(--soft-white); clip-path:inset(-10% calc((1 - var(--grade)) * 100%) -10% -2%); pointer-events:none; }
+.grade-final em { color:var(--dollar-green); }
+.grade-playhead { position:absolute; top:-18px; bottom:-10px; left:calc(var(--grade) * 100%); width:1px; background:var(--dollar-green); opacity:calc(min(var(--grade) * 30, (1 - var(--grade)) * 30, 1)); pointer-events:none; }
+.grade-chip { position:absolute; top:-6px; left:0; translate:-50% -100%; display:flex; font:8px/1 ltsuperiormono_medium,monospace; letter-spacing:.16em; white-space:nowrap; }
+.grade-chip i, .grade-chip b { font-style:normal; font-weight:400; padding:5px 7px; }
+.grade-chip i { color:#a5aa9f; background:#1a1d19; }
+.grade-chip b { color:var(--near-black); background:var(--dollar-green); }
+.grade-headline.is-graded .grade-playhead { display:none; }
+
+/* ── Services: one playhead travels between tabs; panels cut in from the side you moved to ── */
+.craft-tabs { position:relative; }
+.craft-tabs button::after { display:none; }
+.craft-tab-playhead { position:absolute; left:0; bottom:-1px; width:calc(100% / 3); height:2px; background:var(--dollar-green); translate:calc(var(--tab) * 100%) 0; transition:translate .65s var(--cut-ease); pointer-events:none; }
+.craft-tab-playhead::before { content:''; position:absolute; right:0; bottom:0; width:1px; height:14px; background:var(--dollar-green); }
+.craft-stage .craft-visual { animation:craft-cut-next .7s var(--cut-ease) both; }
+.craft-stage[data-direction="prev"] .craft-visual { animation-name:craft-cut-prev; }
+@keyframes craft-cut-next { from { clip-path:inset(0 0 0 100%); translate:60px 0; } to { clip-path:inset(0); translate:0 0; } }
+@keyframes craft-cut-prev { from { clip-path:inset(0 100% 0 0); translate:-60px 0; } to { clip-path:inset(0); translate:0 0; } }
+.craft-cut-line { position:absolute; top:0; bottom:0; left:0; width:2px; z-index:4; background:var(--dollar-green); box-shadow:0 0 18px rgb(32 209 58 / .6); pointer-events:none; animation:craft-cut-line-next .7s var(--cut-ease) both; }
+.craft-stage[data-direction="prev"] .craft-cut-line { animation-name:craft-cut-line-prev; }
+@keyframes craft-cut-line-next { from { left:100%; opacity:1; } 85% { opacity:1; } to { left:0; opacity:0; } }
+@keyframes craft-cut-line-prev { from { left:0; opacity:1; } 85% { opacity:1; } to { left:100%; opacity:0; } }
+
+/* ── Edit timeline: the page as a sequence of clips ── */
+.edit-timeline { position:fixed; left:0; right:0; bottom:0; z-index:200; height:22px; padding:0 clamp(12px,2vw,28px) 6px; pointer-events:none; color:rgb(245 243 247 / .62); font:9px/1 ltsuperiormono_medium, ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; }
+.edit-timeline.is-light { color:rgb(8 8 11 / .6); }
+.edit-timeline-track { position:relative; height:100%; }
+.edit-clip { position:absolute; bottom:0; height:6px; padding:0; border:0; border-left:1px solid currentColor; background:color-mix(in srgb, currentColor 14%, transparent); color:inherit; pointer-events:auto; cursor:pointer; transition:height .35s var(--cut-ease), background-color .35s; }
+.edit-clip > span { position:absolute; left:6px; bottom:9px; white-space:nowrap; opacity:0; translate:0 4px; transition:opacity .3s, translate .35s var(--cut-ease); }
+.edit-timeline:hover .edit-clip, .edit-clip:focus-visible { height:10px; }
+.edit-timeline:hover .edit-clip > span, .edit-clip.is-current > span, .edit-clip:focus-visible > span { opacity:1; translate:0 0; }
+.edit-clip.is-current { background:color-mix(in srgb, var(--dollar-green) 34%, transparent); }
+.edit-clip:hover { background:color-mix(in srgb, var(--dollar-green) 55%, transparent); }
+.edit-playhead { position:absolute; bottom:0; width:1px; height:14px; background:var(--dollar-green); pointer-events:none; }
+.edit-playhead::after { content:''; position:absolute; top:-3px; left:-3px; width:7px; height:4px; background:var(--dollar-green); clip-path:polygon(0 0,100% 0,50% 100%); }
+.edit-playhead b { position:absolute; right:6px; bottom:6px; padding:3px 5px; background:#0a0b0a; z-index:1; font-weight:500; color:var(--dollar-green); white-space:nowrap; font-variant-numeric:tabular-nums; }
+@media (max-width:800px) { .edit-timeline { height:12px; padding-bottom:3px; } .edit-clip { height:3px; } .edit-clip > span, .edit-playhead b { display:none; } .edit-clip.is-current > span { display:none; } }
+
+/* ── Cut transition between pages ── */
+.cut-transition { position:fixed; inset:0; z-index:9000; pointer-events:all; }
+.cut-slate { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:14px; background:#0a0b0a; color:#f5f3f7; }
+.cut-transition.is-in .cut-slate { animation:cut-cover .46s var(--cut-in) both; }
+.cut-transition.is-out .cut-slate { animation:cut-reveal .6s var(--cut-ease) both; }
+@keyframes cut-cover { from { clip-path:inset(0 0 0 100%); } to { clip-path:inset(0); } }
+@keyframes cut-reveal { from { clip-path:inset(0); } to { clip-path:inset(0 100% 0 0); } }
+.cut-label { font-size:clamp(40px,8vw,128px); line-height:.9; font-weight:600; letter-spacing:-.04em; }
+.cut-meta { font:11px/1 ltsuperiormono_medium, ui-monospace, monospace; letter-spacing:.24em; color:var(--dollar-green); }
+.cut-tc { color:rgb(245 243 247 / .45); }
+.cut-transition.is-in .cut-label { animation:cut-label .5s .14s var(--cut-ease) both; }
+@keyframes cut-label { from { clip-path:inset(0 0 100% 0); translate:0 .3em; } to { clip-path:inset(-10% 0 -10% 0); translate:0 0; } }
+.cut-razor { position:absolute; top:0; bottom:0; width:2px; background:var(--dollar-green); box-shadow:0 0 24px rgb(32 209 58 / .7); }
+.cut-transition.is-in .cut-razor { animation:cut-razor-in .46s var(--cut-in) both; }
+.cut-transition.is-out .cut-razor { animation:cut-razor-out .6s var(--cut-ease) both; }
+@keyframes cut-razor-in { from { left:100%; } to { left:0; } }
+@keyframes cut-razor-out { from { left:100%; opacity:1; } to { left:0; opacity:0; } }
+
+/* ── Showreel: the projector gate opens with scroll ── */
+@media (min-width:801px) and (prefers-reduced-motion:no-preference) {
+  .kinetic-reel .cult-showreel-player-box { --gate:calc(1 - clamp(0, (var(--scene-progress) - .1) * 4, 1)); transform:none; clip-path:inset(calc(var(--gate) * 49.5%) 0 calc(var(--gate) * 49.5%) 0); will-change:clip-path; }
+  .kinetic-reel .reel-perspective { position:relative; }
+  .kinetic-reel .reel-perspective::after { content:''; position:absolute; left:0; right:0; top:50%; height:1px; background:var(--dollar-green); box-shadow:0 0 22px rgb(32 209 58 / .8); opacity:calc(var(--gate, 1) * 1.6); scale:calc(.2 + (1 - var(--gate, 1)) * .8) 1; pointer-events:none; }
+}
+[data-performance="mobile"] .kinetic-reel .cult-showreel-player-box { clip-path:none; }
+
+/* ── Work archive: a scrub line follows the pointer across each row ── */
+.archive-row { position:relative; }
+.row-scrub { position:absolute; top:0; bottom:0; left:var(--px, 0%); width:1px; background:var(--dollar-green); opacity:0; pointer-events:none; transition:opacity .25s; }
+.archive-row::before { content:''; position:absolute; inset:0 auto 0 0; width:var(--px, 0%); background:linear-gradient(90deg, transparent, rgb(32 209 58 / .07)); opacity:0; pointer-events:none; transition:opacity .25s; }
+@media (hover:hover) { .archive-row:hover .row-scrub, .archive-row:hover::before { opacity:1; } }
+
+/* ── Contact: "the next cut." is spliced together from two halves ── */
+.cult-contact-main-heading .contact-splice { position:relative; display:block; color:transparent; }
+.contact-splice::after { content:attr(aria-label); visibility:hidden; }
+.cult-contact-main-heading .contact-splice .splice-half { position:absolute; inset:0; display:block; color:var(--signal); font-style:italic; transition:translate 1s var(--cut-ease), opacity .4s; }
+.splice-top { clip-path:inset(-20% 0 50% 0); translate:-14% 0; opacity:0; }
+.splice-bottom { clip-path:inset(50% 0 -20% 0); translate:14% 0; opacity:0; }
+.contact-splice.is-spliced .splice-half { translate:0 0; opacity:1; transition-delay:.25s; }
+.splice-razor { position:absolute; left:0; right:0; top:50%; height:2px; background:var(--dollar-green); box-shadow:0 0 18px rgb(32 209 58 / .8); scale:0 1; transform-origin:left; opacity:0; }
+.contact-splice.is-spliced .splice-razor { animation:splice-flash 1.2s .9s var(--cut-ease) both; }
+@keyframes splice-flash { 0% { scale:0 1; opacity:1; } 45% { scale:1 1; opacity:1; } 100% { scale:1 1; opacity:0; } }
+
+/* ── Reduced motion: every cut becomes an instant cut ── */
+@media (prefers-reduced-motion:reduce) {
+  .craft-stage .craft-visual, .craft-cut-line, .cut-transition, .splice-razor { animation:none !important; }
+  .craft-cut-line, .row-scrub, .archive-row::before, .splice-razor { display:none; }
+  .craft-tab-playhead, .edit-clip, .edit-clip > span { transition:none; }
+  .splice-half { translate:0 0 !important; opacity:1 !important; transition:none !important; }
+  .grade-final { clip-path:none; }
+  .grade-playhead { display:none; }
+}
+.edit-timeline.is-light .edit-playhead b { background:#f5f3f7; }

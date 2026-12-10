@@ -136,6 +136,7 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
                   onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onProjectClick(p, event.currentTarget); } }}
                   onClick={event => { onRowHover?.(null); onProjectClick(p, event.currentTarget); }}
                   onPointerEnter={event => { if(event.pointerType!=='touch') onRowHover?.(p); }}
+                  onPointerMove={event => { const r = event.currentTarget.getBoundingClientRect(); event.currentTarget.style.setProperty('--px', `${((event.clientX - r.left) / r.width * 100).toFixed(2)}%`); }}
                   onPointerLeave={() => onRowHover?.(null)}
                   onFocus={() => onRowHover?.(p)}
                   onBlur={() => onRowHover?.(null)}
@@ -143,6 +144,7 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
                     transformStyle: 'preserve-3d'
                   }}
                 >
+                  <i className="row-scrub" aria-hidden="true" />
                   <div className="row-idx">{idxStr}</div>
                   <div className="row-client">{p.client || '---'}</div>
                   <div className="row-title">{p.title || '---'}</div>
