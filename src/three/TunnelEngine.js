@@ -229,8 +229,11 @@ const FLOOR_FRAGMENT = /* glsl */`
   varying float vDepth;
   void main() {
     vec2 coord = vWorld.xy / uCell;
-    vec2 grid = abs(fract(coord - .5) - .5) / fwidth(coord);
+    vec2 fw = fwidth(coord);
+    vec2 grid = abs(fract(coord - .5) - .5) / fw;
     float line = 1. - min(min(grid.x, grid.y), 1.);
+    // Cells approaching pixel size alias; fade them before they shimmer.
+    line *= 1. - smoothstep(.08, .25, max(fw.x, fw.y));
     // Far lines converge below a pixel and shimmer, so they fade out early.
     float distanceFade = smoothstep(5200., 1400., vDepth) * smoothstep(200., 900., vDepth);
     float sideFade = smoothstep(1., .25, abs(vWorld.x) / 4200.);
@@ -243,7 +246,6 @@ const FILM_SHADER = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uVelocity: { value: 0 },
-    uGrain: { value: 0.016 },
     uResolution: { value: new THREE.Vector2(1, 1) }
   },
   vertexShader: /* glsl */`
@@ -254,20 +256,17 @@ const FILM_SHADER = {
     uniform sampler2D tDiffuse;
     uniform float uTime;
     uniform float uVelocity;
-    uniform float uGrain;
     uniform vec2 uResolution;
     varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
       vec2 c = vUv - .5;
-      float ca = .0012 + uVelocity * .009;
+      // Lens fringing only while moving: a still frame stays clean.
+      float ca = uVelocity * .008;
       vec3 col = vec3(
         texture2D(tDiffuse, vUv + c * ca).r,
         texture2D(tDiffuse, vUv).g,
         texture2D(tDiffuse, vUv - c * ca).b
       );
-      float g = hash(floor(vUv * uResolution) + fract(uTime * 24.) * 97.) - .5;
-      col += g * uGrain * (.6 + .4 * (1. - dot(col, vec3(.333))));
       gl_FragColor = vec4(col, 1.);
     }
   `
@@ -773,8 +772,9 @@ export default class TunnelEngine {
     video.src = url;
     const texture = new THREE.VideoTexture(video);
     texture.colorSpace = THREE.SRGBColorSpace;
-    texture.minFilter = THREE.LinearFilter;
-    texture.generateMipmaps = false;
+    // Mipmaps keep small, distant frames from sparkling while the video plays.
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
     item.video = video;
     item.videoTexture = texture;
     item.uniforms.uVideo.value = texture;
