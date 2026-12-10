@@ -148,8 +148,10 @@ const DUST_VERTEX = /* glsl */`
     p.y += cos(uTime * .17 * uDrift + aSeed * 12.7) * 16. * uDrift;
     vec4 mv = modelViewMatrix * vec4(p, 1.);
     float depth = -mv.z;
-    gl_PointSize = (1.4 + fract(aSeed * 13.1) * 3.2) * uPixel * (uPerspective / max(depth, 1.));
-    vAlpha = smoothstep(10500., 2200., depth) * smoothstep(40., 700., depth) * (.3 + .7 * fract(aSeed * 7.3)) * uFade;
+    float size = (1.4 + fract(aSeed * 13.1) * 3.2) * uPixel * (uPerspective / max(depth, 1.));
+    // Never draw a point below two pixels: tiny points shimmer as they cross pixels.
+    gl_PointSize = max(size, 2.);
+    vAlpha = smoothstep(10500., 2200., depth) * smoothstep(40., 700., depth) * (.3 + .7 * fract(aSeed * 7.3)) * uFade * min(size / 2., 1.);
     vTint = step(.82, fract(aSeed * 3.7));
     gl_Position = projectionMatrix * mv;
   }
@@ -201,7 +203,7 @@ const HALO_FRAGMENT = /* glsl */`
   varying vec2 vUv;
   void main() {
     float r = length(vUv - .5) * 2.;
-    float glow = exp(-r * r * 5.) * (.92 + .08 * sin(uTime * 1.3));
+    float glow = exp(-r * r * 5.);
     float ring = exp(-pow((r - .42) * 14., 2.)) * .18;
     gl_FragColor = vec4(uColor, (glow + ring) * uIntensity);
   }
@@ -229,7 +231,8 @@ const FLOOR_FRAGMENT = /* glsl */`
     vec2 coord = vWorld.xy / uCell;
     vec2 grid = abs(fract(coord - .5) - .5) / fwidth(coord);
     float line = 1. - min(min(grid.x, grid.y), 1.);
-    float distanceFade = smoothstep(9000., 1400., vDepth) * smoothstep(200., 900., vDepth);
+    // Far lines converge below a pixel and shimmer, so they fade out early.
+    float distanceFade = smoothstep(5200., 1400., vDepth) * smoothstep(200., 900., vDepth);
     float sideFade = smoothstep(1., .25, abs(vWorld.x) / 4200.);
     gl_FragColor = vec4(uColor, line * distanceFade * sideFade * .3 * uFade);
   }
@@ -240,7 +243,7 @@ const FILM_SHADER = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uVelocity: { value: 0 },
-    uGrain: { value: 0.035 },
+    uGrain: { value: 0.016 },
     uResolution: { value: new THREE.Vector2(1, 1) }
   },
   vertexShader: /* glsl */`
@@ -416,7 +419,7 @@ export default class TunnelEngine {
 
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: !mobile,
+      antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
       stencil: false
@@ -588,8 +591,8 @@ export default class TunnelEngine {
     const ringMaterial = this.chrome;
     const ringSpecs = [
       { radius: 940, tube: 9, tilt: [1.15, 0.2, 0], speed: .22 },
-      { radius: 1120, tube: 5, tilt: [0.4, 1.05, .3], speed: -.16 },
-      { radius: 800, tube: 3, tilt: [1.9, -.5, .8], speed: .3, glow: true }
+      { radius: 1120, tube: 7, tilt: [0.4, 1.05, .3], speed: -.16 },
+      { radius: 800, tube: 6, tilt: [1.9, -.5, .8], speed: .3, glow: true }
     ];
     ringSpecs.forEach(spec => {
       const material = spec.glow ? new THREE.MeshBasicMaterial({ color: GREEN.clone().multiplyScalar(1.8) }) : ringMaterial;
@@ -638,7 +641,10 @@ export default class TunnelEngine {
     this.bloom = null;
     if (this.quality === 0) return;
     const { width, height } = this.size;
-    this.composer = new EffectComposer(this.renderer);
+    // Multisampled target: without it the composer renders aliased edges that
+    // crawl and flicker on the chrome and rings as they move.
+    const target = new THREE.WebGLRenderTarget(width * this.pixelRatio, height * this.pixelRatio, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     if (this.quality >= 2) {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(width, height), .38, .45, .86);
@@ -677,6 +683,9 @@ export default class TunnelEngine {
       });
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 24, 1), material);
       mesh.frustumCulled = false;
+      // Fixed draw order (far to near): sorting by distance alone flips
+      // overlapping transparent frames from one frame to the next.
+      mesh.renderOrder = cards.length - index;
       this.cardGroup.add(mesh);
       const item = {
         card, index, mesh, uniforms, w, h, label, play,
@@ -923,14 +932,17 @@ export default class TunnelEngine {
       const deg = THREE.MathUtils.degToRad;
       const hoverTiltX = reduced ? 0 : (uniforms.uPointer.value.y - .5) * .16 * item.hover;
       const hoverTiltY = reduced ? 0 : (uniforms.uPointer.value.x - .5) * -.2 * item.hover;
-      mesh.rotation.set(deg(card.rx * 2.4) * tiltRelease + hoverTiltX, deg(card.ry * 2.4) * tiltRelease - hoverTiltY, 0);
-      mesh.position.set(
-        (curX / 100) * vw + exitX,
-        -((curY / 100) * vh + exitY),
-        z + clampedCameraZ + item.hover * 30
-      );
+      // Click targets follow the frame without its hover motion, so the
+      // target never slides out from under the pointer (hover on/off flicker).
+      mesh.rotation.set(deg(card.rx * 2.4) * tiltRelease, deg(card.ry * 2.4) * tiltRelease, 0);
+      mesh.position.set((curX / 100) * vw + exitX, -((curY / 100) * vh + exitY), z + clampedCameraZ);
       mesh.scale.set(cardW * holdScale, cardH * holdScale, 1);
       mesh.visible = visible;
+      mesh.updateMatrixWorld();
+      item.hitMatrix = (item.hitMatrix || new THREE.Matrix4()).copy(mesh.matrixWorld);
+      mesh.rotation.x += hoverTiltX;
+      mesh.rotation.y -= hoverTiltY;
+      mesh.position.z += item.hover * 30;
 
       // Defocus: sharp at the focus plane, soft far behind (desktop only).
       const focusDistance = Math.abs(effectiveZ - 380);
@@ -952,10 +964,9 @@ export default class TunnelEngine {
     const { width, height } = this.size;
     const corners = [new THREE.Vector3(-.5, .5, 0), new THREE.Vector3(.5, .5, 0), new THREE.Vector3(.5, -.5, 0), new THREE.Vector3(-.5, -.5, 0)];
     const out = this.items.map(item => {
-      if (!item.mesh.visible || item.uniforms.uOpacity.value < .05) return null;
-      item.mesh.updateMatrixWorld();
+      if (!item.mesh.visible || !item.hitMatrix || item.uniforms.uOpacity.value < .05) return null;
       const points = corners.map(corner => {
-        const p = corner.clone().applyMatrix4(item.mesh.matrixWorld).project(this.camera);
+        const p = corner.clone().applyMatrix4(item.hitMatrix).project(this.camera);
         return { x: (p.x * .5 + .5) * width, y: (-p.y * .5 + .5) * height, behind: p.z > 1 };
       });
       if (points.some(p => p.behind)) return null;
