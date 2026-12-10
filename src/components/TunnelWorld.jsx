@@ -120,7 +120,11 @@ function WebGLTunnel({ cards, cameraZ, maxZ, onCardClick, paused = false, covere
     };
     st.raf = requestAnimationFrame(step);
   };
-  useEffect(() => () => cancelAnimationFrame(cursorState.current.raf), []);
+  useEffect(() => () => {
+    const st = cursorState.current;
+    cancelAnimationFrame(st.raf);
+    st.raf = 0;
+  }, []);
   useEffect(() => { if (!interactive) moveCursor(false); });
 
   const hover = (i, active, event) => {
