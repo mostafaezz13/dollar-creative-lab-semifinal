@@ -221,6 +221,18 @@ export default function AdminModal({ projects, onSave, onClose, error }) {
 
               <div>
                 <label className="block font-mono text-[9px] tracking-[2px] uppercase text-white/60 mb-1">
+                  3D tunnel loop (direct MP4/WebM with CORS, optional)
+                </label>
+                <input
+                  type="url"
+                  value={editingProject.previewUrl || ''}
+                  onChange={(e) => setEditingProject({ ...editingProject, previewUrl: e.target.value })}
+                  className="w-full bg-black border border-white/20 px-3 py-2 text-sm text-white font-mono rounded"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono text-[9px] tracking-[2px] uppercase text-white/60 mb-1">
                   Credits (HTML)
                 </label>
                 <textarea

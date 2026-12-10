@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import Header from './components/Header.jsx';
 import Preloader from './components/Preloader.jsx';
-import CardTunnel from './components/CardTunnel.jsx';
+import TunnelWorld from './components/TunnelWorld.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import ShowreelSection from './components/ShowreelSection.jsx';
 import WorkSection from './components/WorkSection.jsx';
@@ -442,13 +442,14 @@ export default function App() {
       )}
 
       {/* Phase 1: 3D Card Tunnel */}
-      <CardTunnel
+      <TunnelWorld
         cards={cards}
         cameraZ={cameraZ}
         maxZ={maxZ}
         ready={!booting}
         mobileMode={mobilePerformance}
         paused={booting || Boolean(activeModalProject) || menuOpen || cameraZ > maxZ || activePage !== 'home'}
+        covered={Boolean(activeModalProject) || menuOpen || activePage !== 'home'}
         onCardClick={(card, element) => {
           if (card.project) openProject(card.project, element);
         }}
