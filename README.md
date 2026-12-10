@@ -31,7 +31,7 @@ The production output is `dist/`. On Vercel or Netlify, select Vite, use `npm ru
 
 ## Current behavior
 
-- Pointer-controlled 3D project tunnel with projected click targets for the first 10 projects and full-screen film transitions. Card media retain their original colors.
+- A WebGL (three.js) 3D project tunnel for the first 10 projects, with projected click targets, full-screen film transitions and a chrome studio “$” at its end. Card media retain their original colors. See *WebGL tunnel* below.
 - Editing, Coloring, Finishing and Sound studies.
 - Scroll-controlled simulated log-look to graded video treatment.
 - Animated showreel, contact and studio-name sections. Arriving at the studio ending consumes the current wheel/touch gesture; a fresh gesture continues to the next chapter.
@@ -69,6 +69,18 @@ Private/unlisted films not exposed on the public profile need their complete sha
 Run `python scripts/import-vimeo.py` to refresh the studio's public titles, descriptions, upload-year metadata, and bundled JPEG posters. The importer checks the account owner ID and stops rather than silently truncating a full legacy API catalogue. Unlisted videos absent from the public profile require explicit share URLs.
 
 The first 10 projects appear in the opening tunnel; all 27 catalogue films remain in the project archive. The ending depth follows the displayed cards rather than the full catalogue. The local manager now uses `dollar_projects_vimeo_v1`; the previous `dollar_projects_v2` key is retained without deletion so old demo edits cannot override the imported catalogue. The Color study remains the separately attributed illustrative log-look exercise described in `MEDIA-CREDITS.md`.
+
+### WebGL tunnel
+
+`src/components/TunnelWorld.jsx` renders the opening tunnel with three.js (`src/three/TunnelEngine.js`, loaded as a separate chunk while the opening sequence plays). It keeps the CSS tunnel's choreography and pixel units, so scroll distances, the About roll-in and the click targets are unchanged. On top of that: real card tilt released as each frame comes into focus, pointer parallax, defocus by depth, a lens ripple and green edge light on hover, a scroll-speed bend with chromatic split and light streaks, drifting dust, a floor grid, film grain, and a chrome “$” (from the studio serif) with orbiting rings, lit by an environment made from the project frames.
+
+**Preview loops.** WebGL cannot draw a Vimeo player, so tunnel cards play separate, lightweight loops: direct MP4/WebM files on a CDN that sends `Access-Control-Allow-Origin`. Add them in `src/data/tunnel-previews.js` by Vimeo ID, or per project as `previewUrl` (also in the local project manager). Recommended: 6–10 s, silent, about 960 px wide, H.264 MP4, 1–3 MB. A card without a loop shows its poster; clicking any card still opens the full Vimeo film.
+
+**Playback budget.** Loops load, play and pause by camera proximity: up to four play on desktop and six stay loaded; phones play one, the nearest card, after the swipe settles for 240 ms, and release it when it changes. Loops pause when a film, the menu or another page covers the tunnel, when the tab is hidden, and once About covers it.
+
+**Quality tiers.** Desktop renders bloom and a film-grain/chromatic pass at up to 1.5× pixel ratio, and steps down (bloom first, then the film pass) if the frame rate stays below about 40 fps. Phones and tablets render directly at up to 1.25× without bloom, depth blur, streaks, the floor or camera sway. Reduced-motion visitors get a still camera, no drift, warp or streaks.
+
+**Fallback.** Without WebGL2, if the GPU context is lost, or with `?tunnel=css` in the URL, the original CSS tunnel (`CardTunnel.jsx`) is used, including its Vimeo previews.
 
 ### Studio motion
 
