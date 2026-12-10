@@ -577,7 +577,8 @@ export default class TunnelEngine {
       roughness: mobile ? .22 : .12,
       clearcoat: mobile ? 0 : .8,
       clearcoatRoughness: .08,
-      envMapIntensity: 1.35
+      envMapIntensity: 1.35,
+      envMap: this.envTarget.texture
     });
     this.dollar = new THREE.Mesh(dollarGeometry(mobile), this.chrome);
     this.dollar.scale.setScalar(1.45);
