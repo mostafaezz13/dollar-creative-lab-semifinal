@@ -1,0 +1,155 @@
+/* ─────────────────────────────────────────────────────────────
+   Edit-suite hero: program monitor over a multi-track timeline.
+   Scroll drives the playhead (see EditSuiteHero.jsx).
+   ───────────────────────────────────────────────────────────── */
+.es-hero {
+  --es-ink: #f2efe8;
+  --es-dim: rgb(242 239 232 / .46);
+  --es-line: rgb(242 239 232 / .12);
+  --es-green: #20D13A;
+  --es-gutter: 44px;
+  position: fixed; inset: 0; z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 92px clamp(16px, 3vw, 48px) 112px;
+  gap: clamp(10px, 1.6vh, 18px);
+  background: #050605;
+  color: var(--es-ink);
+  font: 9px/1 ltsuperiormono_medium, ui-monospace, monospace;
+  letter-spacing: .16em; text-transform: uppercase;
+  overflow: hidden;
+}
+.es-hero.is-covered { visibility: hidden; }
+.es-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* top strip */
+.es-top {
+  width: min(100%, 1240px); display: flex; justify-content: space-between; align-items: center;
+  color: var(--es-dim); opacity: calc(1 - var(--open) * 1.6);
+}
+.es-top b { color: var(--es-green); font-weight: 400; font-size: 12px; letter-spacing: .12em; }
+.es-rec { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ff3b30; margin-right: 8px; vertical-align: 1px; animation: es-rec 1.2s steps(2) infinite; }
+@keyframes es-rec { 50% { opacity: .15; } }
+
+/* program monitor */
+.es-monitor-slot {
+  position: relative; flex: none;
+  width: min(100%, 1240px, calc((var(--app-vh, 1vh) * 100 - 470px) * 2.39));
+  min-width: min(100%, 560px);
+  aspect-ratio: 2.39 / 1;
+}
+.es-monitor {
+  position: absolute; inset: 0; overflow: hidden; background: #000;
+  outline: 1px solid var(--es-line); outline-offset: 0;
+  transform-origin: 50% 50%; will-change: transform;
+}
+.es-frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: 0; transform: scale(1.03);
+  filter: contrast(1.06) saturate(1.05);
+}
+.es-frame.is-on { opacity: 1; }
+.es-cut-flash { position: absolute; inset: 0; background: #fff; mix-blend-mode: overlay; pointer-events: none; animation: es-flash .32s steps(3) forwards; }
+@keyframes es-flash { 0% { opacity: .55; } 100% { opacity: 0; } }
+
+.es-title { position: absolute; inset: 0; background: #000; }
+.es-title-footage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.es-title-matte {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: #000; mix-blend-mode: multiply;
+}
+.es-title-word {
+  width: 82%; height: auto; display: block;
+  filter: brightness(0) invert(1);
+  will-change: transform;
+}
+
+/* safe-area marks + meta */
+.es-safe { position: absolute; inset: 7%; pointer-events: none; opacity: calc(.7 - var(--open)); }
+.es-safe i { position: absolute; width: 14px; height: 14px; border: 0 solid rgb(242 239 232 / .55); }
+.es-safe i:nth-child(1) { left: 0; top: 0; border-width: 1px 0 0 1px; }
+.es-safe i:nth-child(2) { right: 0; top: 0; border-width: 1px 1px 0 0; }
+.es-safe i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 1px 1px; }
+.es-safe i:nth-child(4) { right: 0; bottom: 0; border-width: 0 1px 1px 0; }
+.es-monitor-meta {
+  position: absolute; left: 7%; right: 7%; bottom: calc(7% + 22px);
+  display: flex; justify-content: space-between; gap: 16px;
+  color: rgb(242 239 232 / .82); text-shadow: 0 1px 8px rgb(0 0 0 / .6);
+  opacity: calc(1 - var(--open) * 2);
+}
+.es-monitor-meta span:first-child { color: var(--es-ink); }
+.es-open {
+  position: absolute; inset: 0; background: none; border: 0; padding: 0; cursor: pointer;
+  display: grid; place-items: center; color: inherit;
+}
+.es-open span {
+  font: inherit; letter-spacing: .2em; padding: 12px 18px; background: var(--es-green); color: #050605;
+  opacity: 0; translate: 0 6px; transition: opacity .25s, translate .45s cubic-bezier(.16,1,.3,1);
+}
+.es-open:hover span, .es-open:focus-visible span { opacity: 1; translate: 0 0; }
+.es-open:focus-visible { outline: 1px solid var(--es-green); outline-offset: -1px; }
+
+/* timeline */
+.es-timeline {
+  width: min(100%, 1240px); flex: 1 1 auto; min-height: 150px; max-height: 250px;
+  display: flex; flex-direction: column;
+  border-top: 1px solid var(--es-line);
+  opacity: calc(1 - var(--open) * 1.4);
+  transform: translateY(calc(var(--open) * 60px));
+}
+.es-ruler { position: relative; height: 22px; margin-left: var(--es-gutter); border-bottom: 1px solid var(--es-line); color: var(--es-dim); font-size: 8px; }
+.es-ruler span { position: absolute; top: 7px; padding-left: 5px; border-left: 1px solid var(--es-line); height: 15px; }
+.es-ruler span:last-child { transform: translateX(-100%); padding: 0 5px 0 0; border: 0; border-right: 1px solid var(--es-line); }
+.es-tracks { position: relative; flex: 1; display: flex; flex-direction: column; margin-left: var(--es-gutter); }
+.es-track { position: relative; flex: 1; min-height: 20px; border-bottom: 1px solid var(--es-line); }
+.es-track-v1 { flex: 2.1; }
+.es-track > em { position: absolute; left: calc(var(--es-gutter) * -1); top: 0; bottom: 0; width: calc(var(--es-gutter) - 8px); display: grid; place-items: center; font-style: normal; color: var(--es-dim); background: rgb(242 239 232 / .04); }
+.es-lane { position: absolute; inset: 3px 0; }
+
+.es-clip {
+  position: absolute; top: 0; bottom: 0; padding: 0; margin: 0; border: 0; overflow: hidden;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; color: inherit; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .7);
+}
+.es-clip:focus-visible { outline: 1px solid var(--es-green); outline-offset: 1px; z-index: 2; }
+.es-clip-title { background: var(--es-green); color: #050605; }
+.es-clip-title span, .es-clip-fx span { position: absolute; left: 8px; top: 50%; translate: 0 -50%; white-space: nowrap; }
+.es-clip-fx { background: repeating-linear-gradient(135deg, rgb(242 239 232 / .16) 0 6px, transparent 6px 12px); color: var(--es-dim); cursor: default; }
+.es-clip-film { background: #1a1c1a; }
+.es-strip {
+  position: absolute; inset: 0; background-size: auto 100%; background-repeat: repeat-x;
+  filter: grayscale(1) brightness(.55); transition: filter .4s;
+}
+.es-clip-film:hover .es-strip, .es-clip-film.is-current .es-strip { filter: none; }
+.es-clip-film.is-current { box-shadow: inset 0 0 0 2px var(--es-green); }
+.es-clip-name {
+  position: absolute; left: 0; right: 0; top: 0; padding: 5px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  background: linear-gradient(rgb(0 0 0 / .7), transparent); color: var(--es-ink); font-size: 8px;
+}
+
+.es-wave { position: absolute; inset: 0; display: flex; align-items: center; gap: 2px; }
+.es-wave i { flex: 1; min-width: 1px; background: rgb(242 239 232 / .18); }
+.es-wave i.is-played { background: rgb(32 209 58 / .7); }
+
+.es-playhead { position: absolute; top: -22px; bottom: 0; width: 1px; background: var(--es-green); pointer-events: none; z-index: 3; box-shadow: 0 0 12px rgb(32 209 58 / .6); }
+.es-playhead b { position: absolute; top: 0; left: -6px; width: 13px; height: 10px; background: var(--es-green); clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
+
+/* mobile */
+@media (max-width: 800px) {
+  .es-hero { --es-gutter: 30px; padding: 84px 14px 96px; gap: 12px; }
+  .es-monitor-slot { width: 100%; min-width: 0; aspect-ratio: 4 / 5; max-height: calc(var(--app-vh, 1vh) * 100 - 400px); }
+  .es-title-word { width: 92%; }
+  .es-timeline { min-height: 170px; }
+  .es-monitor-meta { font-size: 7px; bottom: calc(7% + 14px); }
+  .es-monitor-meta span:last-child { display: none; }
+  .es-timeline { max-height: 230px; }
+  .es-ruler span { display: none; }
+  .es-ruler span:nth-child(1), .es-ruler span:nth-child(6), .es-ruler span:nth-child(11) { display: block; }
+  .es-ruler span:nth-child(6) { translate: -50% 0; }
+  .es-clip-name { font-size: 7px; padding: 4px; }
+  .es-top b { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-rec, .es-cut-flash { animation: none; }
+  .es-cut-flash { display: none; }
+}

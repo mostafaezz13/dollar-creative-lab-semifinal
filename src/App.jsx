@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import Header from './components/Header.jsx';
 import Preloader from './components/Preloader.jsx';
-import TunnelWorld from './components/TunnelWorld.jsx';
+import EditSuiteHero from './components/EditSuiteHero.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import ShowreelSection from './components/ShowreelSection.jsx';
 import WorkSection from './components/WorkSection.jsx';
@@ -13,9 +13,10 @@ import useMobilePerformance from './hooks/useMobilePerformance.js';
 import WorkPreview from './components/WorkPreview.jsx';
 import EditTimeline, { smpte } from './components/EditTimeline.jsx';
 import CutTransition from './components/CutTransition.jsx';
-import { DEFAULT_PROJECTS, INITIAL_CARDS, PROJECTS_STORAGE_KEY } from './data/projects.js';
+import { DEFAULT_PROJECTS, PROJECTS_STORAGE_KEY } from './data/projects.js';
 
-const TUNNEL_PROJECT_LIMIT = 10;
+// Scroll length of the opening edit-suite sequence, in scroll px.
+const HERO_LENGTH = { desktop: 3200, mobile: 2600 };
 
 export default function App() {
   const [booting, setBooting] = useState(true);
@@ -41,9 +42,7 @@ export default function App() {
   const [storageError, setStorageError] = useState('');
   const closeAdmin = useCallback(() => setAdminOpen(false), []);
   const closeProject = useCallback(() => setActiveModalProject(null), []);
-  const cards = useMemoCards(INITIAL_CARDS, projects);
-  const maxZ = Math.max(0,...cards.map(card => -card.z)) * (isMobile ? 1.4 : 1) + 200;
-  const brandStart = maxZ - 200;
+  const maxZ = isMobile ? HERO_LENGTH.mobile : HERO_LENGTH.desktop;
   const gestureRef = useRef({ wheel: 0, lastWheel: -Infinity, touch: 0, key: 0 });
 
   const [cameraZ, setCameraZ] = useState(0);
@@ -383,7 +382,7 @@ export default function App() {
   };
 
   // Continuous scroll offset calculation:
-  // 1) When cameraZ <= maxZ: CardTunnel is active. Content track is parked below the screen (100vh).
+  // 1) When cameraZ <= maxZ: the edit-suite hero is active. Content track is parked below the screen (100vh).
   // 2) When cameraZ > maxZ and < contentStart: Content track rolls up smoothly from bottom into full view.
   // 3) Beyond contentStart: Content track scrolls seamlessly through About -> Showreel.
   const contentStart = maxZ + viewportH;
@@ -490,18 +489,14 @@ export default function App() {
         </div>
       )}
 
-      {/* Phase 1: 3D Card Tunnel */}
-      <TunnelWorld
-        cards={cards}
-        cameraZ={cameraZ}
-        maxZ={maxZ}
-        ready={!booting}
-        mobileMode={mobilePerformance}
-        paused={booting || Boolean(activeModalProject) || menuOpen || cameraZ > maxZ || activePage !== 'home'}
-        covered={Boolean(activeModalProject) || menuOpen || activePage !== 'home'}
-        onCardClick={(card, element) => {
-          if (card.project) openProject(card.project, element);
-        }}
+      {/* Phase 1: edit-suite opening sequence */}
+      <EditSuiteHero
+        projects={projects}
+        progress={maxZ ? cameraZ / maxZ : 0}
+        active={!booting && !activeModalProject && !menuOpen && activePage === 'home' && cameraZ < maxZ + viewportH}
+        reducedMotion={reducedMotion}
+        onJump={(fraction) => handleNavigate(Math.round(fraction * maxZ))}
+        onOpen={(project, element) => openProject(project, element)}
       />
 
       {/* Phase 2: Continuous Flow Track (About -> Showreel) */}
@@ -542,7 +537,7 @@ export default function App() {
       <button id="scrollHint" className={cameraZ < 250 ? 'visible' : 'hidden'} onClick={() => handleNavigate(900)}>SCROLL TO EXPLORE <span aria-hidden="true">↓</span></button>
 
       {/* Edit timeline (bottom): chapters as clips, playhead + SMPTE timecode */}
-      {activePage === 'home' && !booting && (
+      {activePage === 'home' && !booting && cameraZ >= maxZ - 40 && (
         <EditTimeline cameraZ={cameraZ} totalMaxZ={totalMaxZ} chapters={chapters} current={currentSection === 'home' ? 'home' : currentSection} light={isLight} onJump={handleNavigate} />
       )}
       <CutTransition cut={cut} />
@@ -555,16 +550,4 @@ export default function App() {
       </div>
     </>
   );
-}
-
-// Helper hook to map projects data to initial 3D card layout
-function useMemoCards(initialCards, projects) {
-  return React.useMemo(() => projects.slice(0, TUNNEL_PROJECT_LIMIT).map((project, index) => {
-    const layout = initialCards[index] || {
-      ...initialCards[index % initialCards.length],
-      z: initialCards.at(-1).z - (index - initialCards.length + 1) * 550
-    };
-    return { ...layout, idx: String(index + 1).padStart(2,'0'), project,
-      title: project.title, sub: project.client || 'Dollar Creative Lab', tag: project.category || 'POST PRODUCTION' };
-  }), [initialCards, projects]);
 }

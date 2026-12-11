@@ -9,6 +9,7 @@ import './motion.css';
 import './mobile-performance.css';
 import './editorial-motion.css';
 import './editorial.css';
+import './edit-suite-hero.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
