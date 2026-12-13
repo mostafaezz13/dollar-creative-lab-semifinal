@@ -88,13 +88,13 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
           </div>
           <span className="archive-topbar-meta">Index — {years.length > 2 ? `${years.at(-1)} / ${years[1]}` : 'All years'} · {projects.length} films</span>
         </div>
-        <h2 className="ed-work-title" aria-label="Selected Work"><span aria-hidden="true">Selected <em>Work</em></span></h2>
+        <h1 className="ed-work-title"><span className="visually-hidden">Selected Work</span><span aria-hidden="true">Selected <em>Work</em></span></h1>
 
         {/* Filter grid */}
         <div className="archive-filter-grid">
           <div className="archive-filter-col">
-            <span className="filter-heading">CAT ↓</span>
-            <div className="filter-pills" id="catFilterList">
+            <span className="filter-heading" id="catFilterLabel">CAT <span aria-hidden="true">↓</span><span className="visually-hidden">egory</span></span>
+            <div className="filter-pills" id="catFilterList" role="group" aria-labelledby="catFilterLabel">
               {categories.map((cat) => (
                 <button
                   key={cat}
@@ -112,8 +112,8 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
           <div className="archive-filter-spacer" />
 
           <div className="archive-filter-col archive-filter-col-right">
-            <span className="filter-heading">YEAR ↓</span>
-            <div className="filter-pills filter-pills-right" id="yearFilterList">
+            <span className="filter-heading" id="yearFilterLabel">YEAR <span aria-hidden="true">↓</span></span>
+            <div className="filter-pills filter-pills-right" id="yearFilterList" role="group" aria-labelledby="yearFilterLabel">
               {years.map((yr) => (
                 <button
                   key={yr}
@@ -141,7 +141,7 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
                   className="archive-row group transition-colors duration-200"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Play ${p.client} — ${p.title}`}
+                  aria-label={`Play ${cleanTitle(p.title)}${p.client ? ` — ${p.client}` : ''}${p.year ? `, ${p.year}` : ''}`}
                   onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onProjectClick(p, event.currentTarget); } }}
                   onClick={event => { onRowHover?.(null); onProjectClick(p, event.currentTarget); }}
                   onPointerEnter={event => { if(event.pointerType!=='touch') onRowHover?.(p); }}
@@ -164,14 +164,17 @@ export default function WorkSection({ projects, onProjectClick, onBack, onNext, 
               );
             })}
           </div>
-          <div
-            id="archiveEmptyState"
-            role="status"
-            className="archive-empty-state"
-            style={{ display: filteredProjects.length === 0 ? 'block' : 'none' }}
-          >
-            No items found in filter
-          </div>
+          <p className="archive-count" role="status">
+            {filteredProjects.length
+              ? `${filteredProjects.length} ${filteredProjects.length === 1 ? 'film' : 'films'}${activeCategory !== 'ALL' || activeYear !== 'ALL' ? ` · ${[activeCategory, activeYear].filter((v) => v !== 'ALL').join(' · ').toLowerCase()}` : ''}`
+              : ''}
+          </p>
+          {filteredProjects.length === 0 && (
+            <div id="archiveEmptyState" className="archive-empty-state">
+              <p>No films match {[activeCategory, activeYear].filter((v) => v !== 'ALL').join(' in ').toLowerCase() || 'these filters'}.</p>
+              <button type="button" className="archive-reset" onClick={() => changeFilters({ category: 'ALL', year: 'ALL' })}>Show all films</button>
+            </div>
+          )}
         </div>
 
         {/* Footer */}

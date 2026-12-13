@@ -88,7 +88,20 @@
 
 /* The backdrop shows through the letters until footage arrives (or if it never does). */
 .es-title { position: absolute; inset: 0; background: linear-gradient(120deg, #2b2f2b, #151815 60%, #1d3a22); }
-.es-title-footage { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.es-title-footage {
+  position: absolute; inset: -6% -10%; width: 120%; height: 112%; object-fit: cover; opacity: 0;
+  animation: es-title-pan calc(var(--frames, 1) * 4s) linear infinite paused;
+}
+.es-title-footage:only-of-type { opacity: 1; }
+.es-title.is-playing .es-title-footage { animation-play-state: running; }
+/* Each frame drifts sideways and hands over to the next, like a slow pan across a cut. */
+@keyframes es-title-pan {
+  0% { opacity: 0; transform: translateX(-4%); }
+  8% { opacity: 1; }
+  33% { opacity: 1; }
+  41% { opacity: 0; transform: translateX(4%); }
+  100% { opacity: 0; transform: translateX(4%); }
+}
 .es-title-matte { position: absolute; inset: 0; display: grid; place-items: center; background: #000; mix-blend-mode: multiply; }
 .es-title-word { width: 82%; height: auto; display: block; filter: brightness(0) invert(1); will-change: transform; }
 
@@ -210,6 +223,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .es-title-footage { animation: none; }
+  .es-title-footage:first-of-type { opacity: 1; }
   .es-rec, .es-monitor:has(.es-frame.is-on:not(.is-loaded))::before { animation: none; }
   .es-range, .es-peek, .es-open > span { transition: none; }
 }

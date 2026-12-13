@@ -81,7 +81,7 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
       aria-label="About Dollar Creative Lab"
       style={{ perspective: '1200px', transformStyle: 'preserve-3d' }}
     >
-      <div id="aboutInner" className="cult-section-inner">
+      <div id="aboutInner" className="cult-section-inner" tabIndex={-1}>
         <header className="ed-mast">
           <span className="cult-eyebrow"><b>Dollar</b> Creative Lab</span>
           <span>Issue 01 — The Studio</span>
@@ -93,11 +93,11 @@ export default function AboutSection({ onNext, scrollOffset = 0 }) {
           {/* The headline is graded as the visitor scrolls: a before/after wipe
               moves from the flat log look to the final grade. */}
           <div className={`grade-headline${reduced ? ' is-graded' : ''}`} style={{ '--grade': reduced ? 1 : revealProgress }}>
-            <h1 className="cult-about-lead grade-log">
+            <h2 className="cult-about-lead grade-log">
               {HEADLINE.map((token, index) => (
                 <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>
               ))}
-            </h1>
+            </h2>
             <div className="cult-about-lead grade-final" aria-hidden="true">
               {HEADLINE.map((token, index) => (
                 <span key={index} className="grade-word">{token.italic ? <em>{token.text}</em> : token.text}</span>

@@ -10,6 +10,7 @@ import './mobile-performance.css';
 import './editorial-motion.css';
 import './editorial.css';
 import './components/EditSuiteHero/EditSuiteHero.css';
+import './ui-quality.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

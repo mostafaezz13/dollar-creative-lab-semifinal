@@ -146,7 +146,7 @@ export default function CraftStudio({ scrollOffset = 0 }) {
 
   return (
     <div id="craftStudio" ref={rootRef} className="craft-studio">
-      <div className="craft-topline ed-mast"><span>The Craft</span><span>Interactive studies</span><span>03 Disciplines. One Vision.</span><span>p. 04</span></div>
+      <div className="craft-topline ed-mast"><h2 className="ed-mast-heading">The Craft</h2><span>Interactive studies</span><span>03 Disciplines. One Vision.</span><span>p. 04</span></div>
       <div className="craft-tabs" role="tablist" aria-label="Explore our disciplines" onKeyDown={onTabKey}>
         {DISCIPLINES.map((discipline, index) => <button key={discipline.name} id={`craft-tab-${index}`} role="tab" aria-selected={active === index} aria-controls="craft-panel" tabIndex={active === index ? 0 : -1} onClick={() => select(index)}><b className="ed-numeral" aria-hidden="true">0{index + 1}</b><small>Chapter 0{index + 1}</small><span className="ed-tab-name">{discipline.name.charAt(0) + discipline.name.slice(1).toLowerCase()}</span></button>)}
         <span className="craft-tab-playhead" aria-hidden="true" style={{ '--tab': active }} />

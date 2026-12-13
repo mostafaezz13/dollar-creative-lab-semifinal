@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import { clamp } from './sequence.js';
 import { useMediaStatus, useScrubBlur } from './hooks.js';
 
 // A point inside the stem of the D, so the push-through fills with footage.
 const ZOOM_ORIGIN = '6.9% 50%';
-const TITLE_FOOTAGE = '/color-study.mp4';
 
 function MediaOffline({ name }) {
   return (
@@ -15,26 +14,17 @@ function MediaOffline({ name }) {
   );
 }
 
-function TitleCard({ seq, fallbackPoster, playing, reducedMotion }) {
-  const videoRef = useRef(null);
-  const [videoFailed, setVideoFailed] = useState(false);
-
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    if (playing) v.play?.().catch(() => {});
-    else v.pause?.();
-  }, [playing, videoFailed]);
-
+// The studio's own frames, slowly panning, seen through the wordmark.
+function TitleCard({ seq, frames, playing, reducedMotion }) {
   const scale = reducedMotion ? 1 : 1 + 46 * Math.pow(seq.zoomT, 3);
   const opacity = reducedMotion ? 1 - seq.zoomT : (seq.zoomT > 0.92 ? clamp((1 - seq.zoomT) / 0.08) : 1);
   const matte = reducedMotion ? 1 : 1 - clamp((seq.zoomT - 0.18) / 0.4);
 
   return (
-    <div className="es-title" style={{ opacity: seq.inTitle ? opacity : 0 }} aria-hidden="true">
-      {videoFailed
-        ? fallbackPoster && <img className="es-title-footage" src={fallbackPoster} alt="" />
-        : <video ref={videoRef} className="es-title-footage" src={TITLE_FOOTAGE} poster={fallbackPoster} muted loop playsInline preload="auto" onError={() => setVideoFailed(true)} />}
+    <div className={`es-title${playing ? ' is-playing' : ''}`} style={{ opacity: seq.inTitle ? opacity : 0, '--frames': frames.length }} aria-hidden="true">
+      {frames.map((src, i) => (
+        <img key={src} className="es-title-footage" src={src} alt="" decoding="async" style={{ animationDelay: `${i * -4}s` }} />
+      ))}
       <div className="es-title-matte" style={{ opacity: matte }}>
         <img className="es-title-word" src="/brand/dollar-logo.png" alt="" style={{ transform: `scale(${scale})`, transformOrigin: ZOOM_ORIGIN }} />
       </div>
@@ -73,7 +63,7 @@ export default function ProgramMonitor({ seq, clips, fit, active, reducedMotion,
       ))}
       {failed && <MediaOffline name={clip.name} />}
 
-      <TitleCard seq={seq} fallbackPoster={clips[0]?.project.poster} playing={active && seq.inTitle} reducedMotion={reducedMotion} />
+      <TitleCard seq={seq} frames={clips.slice(0, 3).map((c) => c.project.poster)} playing={active && seq.inTitle && !reducedMotion} reducedMotion={reducedMotion} />
 
       {clip && !reducedMotion && <span key={clip.id} className="es-cut-flash" aria-hidden="true" />}
 

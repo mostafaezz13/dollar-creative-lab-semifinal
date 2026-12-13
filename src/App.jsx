@@ -452,6 +452,22 @@ export default function App() {
     <>
       {booting && <Preloader mobileMode={mobilePerformance} posters={projects.map(project => project.poster)} onComplete={finishBoot}/>}
       <div id="studioApp" data-performance={mobilePerformance ? 'mobile' : 'desktop'} className={booting ? 'studio-loading' : 'studio-ready'} inert={booting ? '' : undefined} aria-hidden={booting ? true : undefined}>
+      <a
+        href="#aboutInner"
+        className="skip-link"
+        onClick={(event) => {
+          event.preventDefault();
+          if (activePage === 'home') {
+            navigateNow('about');
+            setTimeout(() => document.getElementById('aboutInner')?.focus({ preventScroll: true }), 50);
+          } else {
+            document.querySelector('.standalone-page')?.focus();
+          }
+        }}
+      >
+        Skip to content
+      </a>
+
       {/* Header */}
       <Header
         theme={theme}
@@ -504,6 +520,8 @@ export default function App() {
       <div
         id="pageContentWrapper"
         className={`page-content-wrapper${isLight ? ' theme-light' : ''}`}
+        inert={activePage === 'home' ? undefined : ''}
+        aria-hidden={activePage === 'home' ? undefined : true}
         style={{ pointerEvents: cameraZ >= maxZ - 100 && activePage === 'home' ? 'auto' : 'none' }}
       >
         <div

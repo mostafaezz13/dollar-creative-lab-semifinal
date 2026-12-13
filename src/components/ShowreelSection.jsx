@@ -3,6 +3,7 @@ import useReveal from '../hooks/useReveal.js';
 import useScrollScene from '../hooks/useScrollScene.js';
 import FilmPlayer from './FilmPlayer.jsx';
 import ProjectControls from './ProjectControls.jsx';
+import ReelStatus from './ReelStatus.jsx';
 import { SHOWREEL } from '../data/showreel.js';
 
 export default function ShowreelSection({
@@ -18,6 +19,8 @@ export default function ShowreelSection({
   const lastVolume = useRef(1);
 
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [state, setState] = useState({
     ready: false,
@@ -164,6 +167,7 @@ export default function ShowreelSection({
           <div className="showreel-custom-viewer" ref={viewerRef}>
             <div className="cult-showreel-player-box">
               {(!mobileMode || isInView || fullscreen) && <FilmPlayer
+                key={attempt}
                 id="cultShowreelVideo"
                 ref={videoRef}
                 className="cult-showreel-video"
@@ -207,7 +211,7 @@ export default function ShowreelSection({
                 onVolumeChange={syncVolume}
                 onError={() => {
                   update({ ready: false, playing: false });
-                  setError('The showreel could not load. Please refresh.');
+                  setLoadFailed(true);
                 }}
               />}
 
@@ -227,11 +231,14 @@ export default function ShowreelSection({
                 )}
               </button>
 
-              {!state.ready && !error && (
-                <span className="showreel-loading" role="status">
-                  Loading film…
-                </span>
-              )}
+              <ReelStatus
+                ready={state.ready}
+                error={loadFailed}
+                active={isInView || fullscreen}
+                poster={SHOWREEL.poster}
+                vimeoUrl={SHOWREEL.videoUrl}
+                onRetry={() => { setLoadFailed(false); setError(''); update({ ready: false, playing: false }); setAttempt((n) => n + 1); }}
+              />
             </div>
 
             <ProjectControls
