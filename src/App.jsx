@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import Header from './components/Header.jsx';
 import Preloader from './components/Preloader.jsx';
-import EditSuiteHero from './components/EditSuiteHero.jsx';
+import EditSuiteHero from './components/EditSuiteHero/EditSuiteHero.jsx';
 import AboutSection from './components/AboutSection.jsx';
 import ShowreelSection from './components/ShowreelSection.jsx';
 import WorkSection from './components/WorkSection.jsx';
@@ -495,6 +495,7 @@ export default function App() {
         progress={maxZ ? cameraZ / maxZ : 0}
         active={!booting && !activeModalProject && !menuOpen && activePage === 'home' && cameraZ < maxZ + viewportH}
         reducedMotion={reducedMotion}
+        scrubEffects={!mobilePerformance}
         onJump={(fraction) => handleNavigate(Math.round(fraction * maxZ))}
         onOpen={(project, element) => openProject(project, element)}
       />
